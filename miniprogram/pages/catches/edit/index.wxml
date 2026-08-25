@@ -8,4 +8,7 @@
 <picker range="{{spots}}" range-key="name" bindchange="onSpot">
   <view class="picker">钓点：{{form.spotName || '选择钓点'}}</view>
 </picker>
+<picker range="{{lures}}" range-key="brandModel" bindchange="onLure">
+  <view class="picker">所用饵：{{form.lureName || '选择饵'}}</view>
+</picker>
 <button class="btn-primary" bindtap="onSave">保存</button>

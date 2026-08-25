@@ -1,1 +1,11 @@
-<view>占位</view>
+<view wx:if="{{hasData}}">
+  <view wx:for="{{groups}}" wx:key="type" class="group">
+    <view class="group-title">{{item.type}}</view>
+    <view class="card" wx:for="{{item.items}}" wx:for-item="g" wx:key="_id" bindtap="goEditItem" data-id="{{g._id}}">
+      <view class="title">{{g.brandModel}} <text wx:if="{{g.favorite}}">⭐</text></view>
+      <view class="sub">{{g.note}}</view>
+    </view>
+  </view>
+</view>
+<empty-state wx:else text="还没有装备"><button class="btn-primary" bindtap="goEdit">添加装备</button></empty-state>
+<view class="fab" bindtap="goEdit">＋</view>

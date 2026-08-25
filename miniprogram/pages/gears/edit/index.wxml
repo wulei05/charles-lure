@@ -1,1 +1,10 @@
-<view>占位</view>
+<view class="card">
+  <picker range="{{types}}" value="{{typeIndex}}" bindchange="onType">
+    <view class="picker">类型：{{form.type}}</view>
+  </picker>
+  <input placeholder="品牌型号（必填）" value="{{form.brandModel}}" data-k="brandModel" bindinput="onInput"/>
+  <textarea placeholder="备注" value="{{form.note}}" data-k="note" bindinput="onInput"/>
+  <view class="row">常用 <switch checked="{{form.favorite}}" bindchange="onFav"/></view>
+  <photo-uploader fileIds="{{form.photos}}" bind:change="onPhotos"/>
+</view>
+<button class="btn-primary" bindtap="onSave">保存</button>
