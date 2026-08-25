@@ -1,0 +1,11 @@
+<view class="search"><input placeholder="搜索活动" value="{{keyword}}" bindinput="onSearch"/></view>
+<view wx:if="{{items.length}}">
+  <view class="card" wx:for="{{items}}" wx:key="_id" bindtap="goDetail" data-id="{{item._id}}">
+    <image wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" class="cover"/>
+    <view class="title">{{item.title}}</view>
+    <view class="sub">{{item._start}} · {{item.spotName || '地点待定'}}</view>
+    <view class="sub">发起人：{{item.organizerName || '匿名'}}</view>
+  </view>
+</view>
+<empty-state wx:else text="还没有活动，发起一个吧"><button class="btn-primary" bindtap="goCreate">发起活动</button></empty-state>
+<view class="fab" bindtap="goCreate">＋</view>
