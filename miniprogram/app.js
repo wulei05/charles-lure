@@ -9,5 +9,6 @@ App({
     }
     wx.cloud.init({ env: ENV_ID, traceUser: true });
     this.globalData.cloudReady = true;
+    require('./utils/storage').syncDrafts().then((n) => { if (n) console.log('已同步草稿', n); });
   },
 });

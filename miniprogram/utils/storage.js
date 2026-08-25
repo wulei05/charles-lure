@@ -1,3 +1,6 @@
+const db = require('./db');
+const { partitionDrafts } = require('./draft');
+
 function cacheGet(key) {
   try { return wx.getStorageSync(key) || null; } catch (e) { return null; }
 }
@@ -18,4 +21,14 @@ function draftRemove(draftId) {
   cacheSet(DRAFT_KEY, draftList().filter((d) => d.draftId !== draftId));
 }
 
-module.exports = { cacheGet, cacheSet, draftList, draftAdd, draftRemove };
+async function syncDrafts() {
+  const online = wx.getNetworkType ? true : true; // 网络失败时 add 会抛错，天然兜底
+  const { toSync } = partitionDrafts(draftList(), online);
+  let ok = 0;
+  for (const d of toSync) {
+    try { await db.add(d.collection, d.data); draftRemove(d.draftId); ok++; } catch (e) { /* 保留待下次 */ }
+  }
+  return ok;
+}
+
+module.exports = { cacheGet, cacheSet, draftList, draftAdd, draftRemove, syncDrafts };
