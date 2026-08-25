@@ -1,0 +1,4 @@
+.card { padding: 24rpx; background: #fff; border-radius: 12rpx; margin: 16rpx; }
+.card input, .card textarea { display: block; width: 100%; padding: 16rpx; box-sizing: border-box; border-bottom: 1rpx solid #eee; margin-bottom: 16rpx; }
+.picker { padding: 16rpx; border-bottom: 1rpx solid #eee; margin-bottom: 16rpx; color: #333; }
+.label { color: #666; font-size: 28rpx; margin-bottom: 12rpx; }

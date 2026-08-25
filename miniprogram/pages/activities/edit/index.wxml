@@ -1,0 +1,11 @@
+<view class="card">
+  <input placeholder="活动标题（必填）" value="{{form.title}}" data-k="title" bindinput="onInput"/>
+  <picker mode="date" value="{{startStr}}" bindchange="onStart"><view class="picker">开始：{{startStr}}</view></picker>
+  <picker mode="date" value="{{endStr}}" bindchange="onEnd"><view class="picker">结束：{{endStr}}</view></picker>
+  <input placeholder="地点（文字，可空）" value="{{form.spotName}}" data-k="spotName" bindinput="onInput"/>
+  <picker range="{{rules}}" range-key="label" value="{{ruleIndex}}" bindchange="onRule"><view class="picker">排行依据：{{rules[ruleIndex].label}}</view></picker>
+  <textarea placeholder="活动说明" value="{{form.desc}}" data-k="desc" bindinput="onInput"/>
+  <view class="label">封面</view>
+  <photo-uploader fileIds="{{form.cover ? [form.cover] : []}}" bind:change="onCover"/>
+</view>
+<button class="btn-primary" bindtap="onSave">保存</button>
