@@ -2,7 +2,7 @@ const db = require('../../../utils/db');
 const { formatDate } = require('../../../utils/format');
 const { computeLeaderboard } = require('../../../utils/leaderboard');
 Page({
-  data: { id: '', activity: null, signups: [], signedUp: false, isOrganizer: false, leaderboard: [], needProfile: false, pending: '' },
+  data: { id: '', activity: null, signups: [], signedUp: false, isOrganizer: false, leaderboard: [], needProfile: false, pending: '', signing: false },
   async onLoad(q) { this.setData({ id: q.id || '' }); await this.load(); },
   onShow() { if (this.data.id && this.data.activity) this.load(); },
   async load() {
@@ -25,9 +25,15 @@ Page({
     const g = getApp().globalData;
     if (!g.profile) { this.setData({ needProfile: true, pending: 'signup' }); return; }
     if (this.data.signedUp) { wx.showToast({ title: '你已报名', icon: 'none' }); return; }
-    await db.add('signups', { activityId: this.data.id, nickname: g.profile.nickname, avatar: g.profile.avatar });
-    wx.showToast({ title: '报名成功' });
-    this.load();
+    if (this.data.signing) return;
+    this.setData({ signing: true });
+    try {
+      await db.add('signups', { activityId: this.data.id, nickname: g.profile.nickname, avatar: g.profile.avatar });
+      wx.showToast({ title: '报名成功' });
+      await this.load();
+    } finally {
+      this.setData({ signing: false });
+    }
   },
   onRecord() {
     const g = getApp().globalData;
