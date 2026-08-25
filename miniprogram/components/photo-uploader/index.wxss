@@ -1,0 +1,5 @@
+.uploader { display: flex; flex-wrap: wrap; }
+.thumb, .add { width: 200rpx; height: 200rpx; margin: 10rpx; border-radius: 12rpx; position: relative; }
+.thumb image { width: 100%; height: 100%; border-radius: 12rpx; }
+.del { position: absolute; top: -10rpx; right: -10rpx; background: #000; color: #fff; width: 40rpx; height: 40rpx; border-radius: 50%; text-align: center; line-height: 40rpx; }
+.add { border: 2rpx dashed #ccc; text-align: center; line-height: 200rpx; font-size: 60rpx; color: #ccc; }

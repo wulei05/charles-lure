@@ -1,0 +1,7 @@
+<view class="uploader">
+  <view class="thumb" wx:for="{{fileIds}}" wx:key="*this">
+    <image src="{{item}}" mode="aspectFill" bindtap="preview" data-src="{{item}}"/>
+    <view class="del" catchtap="remove" data-index="{{index}}">×</view>
+  </view>
+  <view class="add" bindtap="choose" wx:if="{{fileIds.length < 9}}">＋</view>
+</view>
