@@ -1,0 +1,9 @@
+.mask { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.sheet { background: #fff; border-radius: 20rpx; padding: 40rpx; width: 560rpx; }
+.title { text-align: center; margin-bottom: 24rpx; }
+.avatar-btn { background: none; line-height: normal; padding: 0; }
+.avatar { width: 160rpx; height: 160rpx; border-radius: 50%; display: block; margin: 0 auto; }
+.hint { text-align: center; color: #888; font-size: 24rpx; margin: 12rpx 0; }
+.nick { border: 1rpx solid #eee; border-radius: 12rpx; padding: 16rpx; margin: 16rpx 0; }
+.row { display: flex; gap: 20rpx; }
+.row button { flex: 1; }

@@ -1,0 +1,14 @@
+<view class="mask">
+  <view class="sheet">
+    <view class="title">完善身份（仅用于活动显示）</view>
+    <button class="avatar-btn" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
+      <image class="avatar" src="{{avatarTemp || '/assets/avatar-default.png'}}" mode="aspectFill"/>
+      <view class="hint">点击选择头像</view>
+    </button>
+    <input class="nick" type="nickname" placeholder="点击获取微信昵称" value="{{nickname}}" bindinput="onNickname" bindblur="onNickname"/>
+    <view class="row">
+      <button bindtap="onCancel">取消</button>
+      <button class="btn-primary" bindtap="onConfirm" loading="{{saving}}">确定</button>
+    </view>
+  </view>
+</view>
