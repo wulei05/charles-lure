@@ -14,7 +14,8 @@ Page({
   async onSave() {
     const f = this.data.form;
     if (!f.species) { wx.showToast({ title: '请填鱼种', icon: 'none' }); return; }
-    const payload = { ...f, length: f.length ? Number(f.length) : null, weight: f.weight ? Number(f.weight) : null };
+    const num = (v) => (v != null && v !== '' ? Number(v) : null);
+    const payload = { ...f, length: num(f.length), weight: num(f.weight) };
     try {
       if (this.data.id) await db.update('catches', this.data.id, payload);
       else await db.add('catches', payload);
