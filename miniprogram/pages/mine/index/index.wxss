@@ -1,0 +1,4 @@
+.section { margin-top: 24rpx; color: #1f6f5c; font-weight: bold; }
+.stat-row { display: flex; justify-content: space-between; padding: 16rpx 0; border-bottom: 1rpx solid #eee; }
+.count { color: #1f6f5c; }
+.add { float: right; color: #1f6f5c; font-size: 40rpx; }

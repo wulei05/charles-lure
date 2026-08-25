@@ -11,4 +11,7 @@
 <picker range="{{lures}}" range-key="brandModel" bindchange="onLure">
   <view class="picker">所用饵：{{form.lureName || '选择饵'}}</view>
 </picker>
+<picker range="{{trips}}" range-key="_date" bindchange="onTrip">
+  <view class="picker">出钓：{{form.tripLabel || '关联出钓'}}</view>
+</picker>
 <button class="btn-primary" bindtap="onSave">保存</button>

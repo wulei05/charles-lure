@@ -1,1 +1,8 @@
-<view>占位</view>
+<view class="card">
+  <picker mode="date" value="{{dateStr}}" bindchange="onDate"><view class="picker">日期：{{dateStr}}</view></picker>
+  <picker range="{{spots}}" range-key="name" bindchange="onSpot"><view class="picker">钓点：{{form.spotName || '选择'}}</view></picker>
+  <input placeholder="天气" value="{{form.weather}}" data-k="weather" bindinput="onInput"/>
+  <input placeholder="时长（小时）" type="digit" value="{{form.durationHours}}" data-k="durationHours" bindinput="onInput"/>
+  <textarea placeholder="复盘/心得" value="{{form.note}}" data-k="note" bindinput="onInput"/>
+</view>
+<button class="btn-primary" bindtap="onSave">保存</button>

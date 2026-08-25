@@ -1,8 +1,9 @@
 const db = require('../../../utils/db');
 const { draftAdd } = require('../../../utils/storage');
+const { formatDate } = require('../../../utils/format');
 
 Page({
-  data: { id: null, spots: [], lures: [], form: { species: '', length: null, weight: null, photos: [], caughtAt: Date.now(), spotId: '', spotName: '', lureName: '', lureGearId: '', tripId: '', note: '' } },
+  data: { id: null, spots: [], lures: [], trips: [], form: { species: '', length: null, weight: null, photos: [], caughtAt: Date.now(), spotId: '', spotName: '', lureName: '', lureGearId: '', tripId: '', tripLabel: '', note: '' } },
   async onLoad(q) {
     if (q.id) {
       const doc = await db.getById('catches', q.id);
@@ -24,6 +25,14 @@ Page({
       const found = lures.find((g) => g._id === form2.lureGearId);
       if (found) this.setData({ 'form.lureName': found.brandModel });
     }
+    const trips = (await db.listByUser('trips', { orderField: 'date' })).map((t) => ({ ...t, _date: formatDate(t.date) }));
+    this.setData({ trips });
+    // resolve trip label for edit-mode records that have tripId but no tripLabel
+    const form3 = this.data.form;
+    if (form3.tripId && !form3.tripLabel) {
+      const found = trips.find((t) => t._id === form3.tripId);
+      if (found) this.setData({ 'form.tripLabel': found._date });
+    }
   },
   onSpot(e) {
     // FIX 4: guard against undefined spot
@@ -32,12 +41,12 @@ Page({
     this.setData({ 'form.spotId': s._id, 'form.spotName': s.name });
   },
   onLure(e) { const g = this.data.lures[e.detail.value]; if (!g) return; this.setData({ 'form.lureGearId': g._id, 'form.lureName': g.brandModel }); },
+  onTrip(e) { const t = this.data.trips[e.detail.value]; if (!t) return; this.setData({ 'form.tripId': t._id, 'form.tripLabel': t._date }); },
   onInput(e) { this.setData({ [`form.${e.currentTarget.dataset.k}`]: e.detail.value }); },
   onPhotos(e) { this.setData({ 'form.photos': e.detail.fileIds }); },
   async onSave() {
-    // FIX 2: strip UI-only display fields before persisting.
-    // Future display-only fields (tripLabel — added by later tasks) must ALSO be destructured out here.
-    const { spotName, lureName, ...rest } = this.data.form;
+    // strip UI-only display fields before persisting.
+    const { spotName, lureName, tripLabel, ...rest } = this.data.form;
     if (!rest.species) { wx.showToast({ title: '请填鱼种', icon: 'none' }); return; }
     const num = (v) => (v != null && v !== '' ? Number(v) : null);
     const payload = { ...rest, length: num(rest.length), weight: num(rest.weight) };

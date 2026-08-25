@@ -1,1 +1,13 @@
-<view>占位</view>
+<view class="card">
+  <view class="title">总渔获：{{stats.total}}</view>
+  <view class="section">鱼种分布</view>
+  <view wx:for="{{stats.bySpecies}}" wx:key="name" class="stat-row">{{item.name}}<text class="count">{{item.count}}</text></view>
+  <view class="section">好用饵排行</view>
+  <view wx:for="{{stats.byLure}}" wx:key="name" class="stat-row">{{item.name}}<text class="count">{{item.count}}</text></view>
+</view>
+<view class="card">
+  <view class="title">出钓日志 <text class="add" bindtap="goTrip">＋</text></view>
+  <view wx:for="{{trips}}" wx:key="_id" class="stat-row" bindtap="editTrip" data-id="{{item._id}}">
+    {{item._date}} · {{item.spotName || '—'}}<text class="count">{{item.durationHours || '?'}}h</text>
+  </view>
+</view>

@@ -1,1 +1,23 @@
-Page({})
+const db = require('../../../utils/db');
+const { computeStats } = require('../../../utils/stats');
+const { formatDate } = require('../../../utils/format');
+
+Page({
+  data: { stats: { total: 0, bySpecies: [], byLure: [] }, trips: [] },
+  onShow() { this.load(); },
+  async load() {
+    try {
+      const [catches, gears, trips] = await Promise.all([
+        db.listByUser('catches', { limit: 500 }),
+        db.listByUser('gears', { limit: 500 }),
+        db.listByUser('trips', { orderField: 'date', limit: 100 }),
+      ]);
+      this.setData({
+        stats: computeStats(catches, gears),
+        trips: trips.map((t) => ({ ...t, _date: formatDate(t.date) })),
+      });
+    } catch (e) {}
+  },
+  goTrip() { wx.navigateTo({ url: '/pages/trips/edit/index' }); },
+  editTrip(e) { wx.navigateTo({ url: `/pages/trips/edit/index?id=${e.currentTarget.dataset.id}` }); },
+});
