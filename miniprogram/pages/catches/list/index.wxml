@@ -1,7 +1,7 @@
 <view wx:if="{{items.length}}">
-  <view class="card" wx:for="{{items}}" wx:key="_id" bindtap="goDetail" data-id="{{item._id}}">
+  <view class="card" wx:for="{{items}}" wx:key="_id" bindtap="goDetail" data-id="{{item._id}}" data-activity="{{item._activity}}">
     <image wx:if="{{item.photos[0]}}" src="{{item.photos[0]}}" mode="aspectFill" class="thumb"/>
-    <view class="title">{{item.species}}</view>
+    <view class="title">{{item.species}} <text wx:if="{{item._activity}}" class="badge">比赛</text></view>
     <view class="sub">{{item._date}} · {{item._weight}}</view>
   </view>
 </view>

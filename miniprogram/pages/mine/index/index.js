@@ -12,8 +12,14 @@ Page({
         db.listByUser('gears', { limit: 500 }),
         db.listByUser('trips', { orderField: 'date', limit: 100 }),
       ]);
+      const openid = getApp().globalData.openid;
+      let actCatches = [];
+      if (openid) {
+        try { const r = await db.col('activity_catches').where({ _openid: openid }).get(); actCatches = r.data; } catch (e) {}
+      }
+      const allCatches = [...catches, ...actCatches];
       this.setData({
-        stats: computeStats(catches, gears),
+        stats: computeStats(allCatches, gears),
         trips: trips.map((t) => ({ ...t, _date: formatDate(t.date) })),
       });
     } catch (e) {}

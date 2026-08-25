@@ -2,3 +2,4 @@
 .title { font-size: 32rpx; font-weight: bold; margin-top: 12rpx; }
 .sub { color: #888; margin-top: 8rpx; }
 .fab { position: fixed; right: 40rpx; bottom: 60rpx; width: 100rpx; height: 100rpx; border-radius: 50%; background: #1f6f5c; color: #fff; text-align: center; line-height: 100rpx; font-size: 60rpx; }
+.badge { font-size: 20rpx; color: #fff; background: #e67e22; border-radius: 8rpx; padding: 2rpx 10rpx; margin-left: 8rpx; }
