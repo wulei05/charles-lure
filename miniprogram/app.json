@@ -1,0 +1,32 @@
+{
+  "pages": [
+    "pages/catches/list/index",
+    "pages/catches/edit/index",
+    "pages/catches/detail/index",
+    "pages/spots/list/index",
+    "pages/spots/edit/index",
+    "pages/spots/detail/index",
+    "pages/gears/list/index",
+    "pages/gears/edit/index",
+    "pages/mine/index/index",
+    "pages/trips/edit/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "路亚记录",
+    "navigationBarBackgroundColor": "#1f6f5c",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f5f5"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#1f6f5c",
+    "list": [
+      { "pagePath": "pages/catches/list/index", "text": "渔获" },
+      { "pagePath": "pages/spots/list/index", "text": "钓点" },
+      { "pagePath": "pages/gears/list/index", "text": "装备" },
+      { "pagePath": "pages/mine/index/index", "text": "我的" }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2"
+}

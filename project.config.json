@@ -1,0 +1,9 @@
+{
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "compileType": "miniprogram",
+  "libVersion": "latest",
+  "appid": "REPLACE_WITH_YOUR_APPID",
+  "projectname": "charles-lure",
+  "setting": { "es6": true, "minified": true }
+}
