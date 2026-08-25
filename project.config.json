@@ -3,7 +3,7 @@
   "cloudfunctionRoot": "cloudfunctions/",
   "compileType": "miniprogram",
   "libVersion": "latest",
-  "appid": "REPLACE_WITH_YOUR_APPID",
+  "appid": "wx051deaf1408467f4",
   "projectname": "charles-lure",
   "setting": { "es6": true, "minified": true }
 }
