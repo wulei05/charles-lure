@@ -1,0 +1,26 @@
+.card {
+  padding: 16px;
+  margin: 16px;
+  background: #fff;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card input {
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.btn-primary {
+  margin: 16px;
+  padding: 12px;
+  background: #07c160;
+  color: white;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: bold;
+}
