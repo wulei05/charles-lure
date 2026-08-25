@@ -14,7 +14,7 @@ Page({
       let extra = [];
       if (openid) {
         try {
-          const r = await db.col('activity_catches').where({ _openid: openid }).get();
+          const r = await db.col('activity_catches').where({ _openid: openid }).limit(200).get();
           extra = r.data.map((x) => ({ ...x, _activity: true }));
         } catch (e) {}
       }

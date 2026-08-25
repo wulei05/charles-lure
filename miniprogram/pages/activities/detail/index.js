@@ -10,8 +10,8 @@ Page({
     if (!a) { this.setData({ activity: null }); return; }
     const g = getApp().globalData;
     const [su, cat] = await Promise.all([
-      db.col('signups').where({ activityId: this.data.id }).get(),
-      db.col('activity_catches').where({ activityId: this.data.id }).get(),
+      db.col('signups').where({ activityId: this.data.id }).limit(200).get(),
+      db.col('activity_catches').where({ activityId: this.data.id }).limit(200).get(),
     ]);
     this.setData({
       activity: { ...a, _start: formatDate(a.startAt), _end: formatDate(a.endAt) },

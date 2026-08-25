@@ -15,7 +15,7 @@ Page({
       const openid = getApp().globalData.openid;
       let actCatches = [];
       if (openid) {
-        try { const r = await db.col('activity_catches').where({ _openid: openid }).get(); actCatches = r.data; } catch (e) {}
+        try { const r = await db.col('activity_catches').where({ _openid: openid }).limit(200).get(); actCatches = r.data; } catch (e) {}
       }
       const allCatches = [...catches, ...actCatches];
       this.setData({
