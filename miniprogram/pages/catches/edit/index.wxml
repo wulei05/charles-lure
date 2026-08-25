@@ -1,1 +1,8 @@
-<view>占位</view>
+<view class="card">
+  <input placeholder="鱼种（必填）" value="{{form.species}}" data-k="species" bindinput="onInput"/>
+  <input placeholder="长度 cm" type="digit" value="{{form.length}}" data-k="length" bindinput="onInput"/>
+  <input placeholder="重量 g" type="digit" value="{{form.weight}}" data-k="weight" bindinput="onInput"/>
+  <textarea placeholder="备注" value="{{form.note}}" data-k="note" bindinput="onInput"/>
+  <photo-uploader fileIds="{{form.photos}}" bind:change="onPhotos"/>
+</view>
+<button class="btn-primary" bindtap="onSave">保存</button>

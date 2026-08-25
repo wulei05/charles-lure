@@ -1,1 +1,8 @@
-<view>占位</view>
+<view wx:if="{{doc}}" class="card">
+  <image wx:for="{{doc.photos}}" wx:key="*this" src="{{item}}" mode="widthFix" bindtap="preview" data-src="{{item}}" class="pic"/>
+  <view class="title">{{doc.species}}</view>
+  <view>{{doc._time}} · {{doc._len}} · {{doc._wt}}</view>
+  <view class="note">{{doc.note}}</view>
+  <button bindtap="onEdit">编辑</button>
+  <button bindtap="onDelete">删除</button>
+</view>

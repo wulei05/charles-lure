@@ -1,0 +1,4 @@
+.thumb { width: 100%; height: 320rpx; border-radius: 12rpx; }
+.title { font-size: 32rpx; font-weight: bold; margin-top: 12rpx; }
+.sub { color: #888; margin-top: 8rpx; }
+.fab { position: fixed; right: 40rpx; bottom: 60rpx; width: 100rpx; height: 100rpx; border-radius: 50%; background: #1f6f5c; color: #fff; text-align: center; line-height: 100rpx; font-size: 60rpx; }

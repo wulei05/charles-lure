@@ -1,1 +1,11 @@
-<view>占位</view>
+<view wx:if="{{items.length}}">
+  <view class="card" wx:for="{{items}}" wx:key="_id" bindtap="goDetail" data-id="{{item._id}}">
+    <image wx:if="{{item.photos[0]}}" src="{{item.photos[0]}}" mode="aspectFill" class="thumb"/>
+    <view class="title">{{item.species}}</view>
+    <view class="sub">{{item._date}} · {{item._weight}}</view>
+  </view>
+</view>
+<empty-state wx:else text="还没有渔获，去记一条吧">
+  <button class="btn-primary" bindtap="goEdit">添加渔获</button>
+</empty-state>
+<view class="fab" bindtap="goEdit">＋</view>

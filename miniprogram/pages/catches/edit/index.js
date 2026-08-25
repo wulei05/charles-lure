@@ -1,1 +1,29 @@
-Page({})
+const db = require('../../../utils/db');
+const { draftAdd } = require('../../../utils/storage');
+
+Page({
+  data: { id: null, form: { species: '', length: null, weight: null, photos: [], caughtAt: Date.now(), spotId: '', lureGearId: '', tripId: '', note: '' } },
+  async onLoad(q) {
+    if (q.id) {
+      const doc = await db.getById('catches', q.id);
+      if (doc) this.setData({ id: q.id, form: doc });
+    }
+  },
+  onInput(e) { this.setData({ [`form.${e.currentTarget.dataset.k}`]: e.detail.value }); },
+  onPhotos(e) { this.setData({ 'form.photos': e.detail.fileIds }); },
+  async onSave() {
+    const f = this.data.form;
+    if (!f.species) { wx.showToast({ title: '请填鱼种', icon: 'none' }); return; }
+    const payload = { ...f, length: f.length ? Number(f.length) : null, weight: f.weight ? Number(f.weight) : null };
+    try {
+      if (this.data.id) await db.update('catches', this.data.id, payload);
+      else await db.add('catches', payload);
+      wx.showToast({ title: '已保存' });
+      wx.navigateBack();
+    } catch (e) {
+      draftAdd('catches', payload);
+      wx.showToast({ title: '已存本地，联网后同步', icon: 'none' });
+      wx.navigateBack();
+    }
+  },
+});
