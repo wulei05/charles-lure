@@ -14,7 +14,8 @@ Page({
     } catch (e) {}
   },
   render(list) {
-    const markers = list.filter((s) => s.location).map((s, i) => ({ id: i, latitude: s.location.lat, longitude: s.location.lng, callout: { content: s.name, display: 'ALWAYS' } }));
+    // FIX 4: WeChat map marker ids must be positive integers, so use i + 1
+    const markers = list.filter((s) => s.location).map((s, i) => ({ id: i + 1, latitude: s.location.lat, longitude: s.location.lng, callout: { content: s.name, display: 'ALWAYS' } }));
     const center = markers[0] ? { latitude: markers[0].latitude, longitude: markers[0].longitude } : this.data.center;
     this.setData({ items: list, markers, center });
   },

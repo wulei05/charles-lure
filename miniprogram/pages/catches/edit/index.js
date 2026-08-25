@@ -10,15 +10,28 @@ Page({
     }
     const spots = await db.listByUser('spots');
     this.setData({ spots });
+    // FIX 3: resolve spot label for edit-mode records that have spotId but no spotName
+    const form = this.data.form;
+    if (form.spotId && !form.spotName) {
+      const found = spots.find((s) => s._id === form.spotId);
+      if (found) this.setData({ 'form.spotName': found.name });
+    }
   },
-  onSpot(e) { const s = this.data.spots[e.detail.value]; this.setData({ 'form.spotId': s._id, 'form.spotName': s.name }); },
+  onSpot(e) {
+    // FIX 4: guard against undefined spot
+    const s = this.data.spots[e.detail.value];
+    if (!s) return;
+    this.setData({ 'form.spotId': s._id, 'form.spotName': s.name });
+  },
   onInput(e) { this.setData({ [`form.${e.currentTarget.dataset.k}`]: e.detail.value }); },
   onPhotos(e) { this.setData({ 'form.photos': e.detail.fileIds }); },
   async onSave() {
-    const f = this.data.form;
-    if (!f.species) { wx.showToast({ title: '请填鱼种', icon: 'none' }); return; }
+    // FIX 2: strip UI-only display fields before persisting.
+    // Future display-only fields (lureName, tripLabel — added by later tasks) must ALSO be destructured out here.
+    const { spotName, ...rest } = this.data.form;
+    if (!rest.species) { wx.showToast({ title: '请填鱼种', icon: 'none' }); return; }
     const num = (v) => (v != null && v !== '' ? Number(v) : null);
-    const payload = { ...f, length: num(f.length), weight: num(f.weight) };
+    const payload = { ...rest, length: num(rest.length), weight: num(rest.weight) };
     try {
       if (this.data.id) await db.update('catches', this.data.id, payload);
       else await db.add('catches', payload);

@@ -7,7 +7,8 @@ async function add(name, data) {
   return res._id;
 }
 async function update(name, id, data) {
-  await col(name).doc(id).update({ data: { ...data, updatedAt: Date.now() } });
+  const { _id, _openid, createdAt, ...rest } = data;
+  await col(name).doc(id).update({ data: { ...rest, updatedAt: Date.now() } });
 }
 async function remove(name, id) {
   await col(name).doc(id).remove();
