@@ -27,7 +27,22 @@ Page({
     this.setData({ 'form.location': { lat: latitude, lng: longitude }, markers: [{ id: 1, latitude, longitude }] });
   },
   onInput(e) { this.setData({ [`form.${e.currentTarget.dataset.k}`]: e.detail.value }); },
-  onPhotos(e) { this.setData({ 'form.photos': e.detail.fileIds }); },
+  // 尽力而为：从照片 EXIF 读取 GPS 预填坐标；读不到静默回退手动打点
+  async tryExifFill(fileID) {
+    try {
+      const { tempFilePath } = await wx.cloud.downloadFile({ fileID });
+      const buf = wx.getFileSystemManager().readFileSync(tempFilePath);
+      const gps = require('../../../utils/exif').parseGps(buf);
+      if (gps && !this.data.form.location) {
+        this.setData({ 'form.location': gps, center: { latitude: gps.lat, longitude: gps.lng }, markers: [{ id: 1, latitude: gps.lat, longitude: gps.lng }] });
+        wx.showToast({ title: '已从照片读取位置', icon: 'none' });
+      }
+    } catch (e) { /* 静默回退手动打点 */ }
+  },
+  onPhotos(e) {
+    this.setData({ 'form.photos': e.detail.fileIds });
+    if (e.detail.fileIds[0]) this.tryExifFill(e.detail.fileIds[0]);
+  },
   async onSave() {
     const f = this.data.form;
     if (!f.name) { wx.showToast({ title: '请填钓点名称', icon: 'none' }); return; }
