@@ -9,6 +9,12 @@ async function fetchMine(openid) {
 }
 async function saveProfile({ nickname, avatar }) {
   const gd = g();
+  if (!gd.openid) {
+    try {
+      const res = await wx.cloud.callFunction({ name: 'login' });
+      gd.openid = (res && res.result && res.result.openid) || '';
+    } catch (e) { /* leave empty; DB still stamps _openid on write */ }
+  }
   const existing = await fetchMine(gd.openid);
   if (existing) {
     await db.update('profiles', existing._id, { nickname, avatar });
