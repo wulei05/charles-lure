@@ -39,6 +39,7 @@ function parseGps(buffer) {
         if (tag === 4) lng = dms(valOff);
       }
       if (lat == null || lng == null) return null;
+      if (!isFinite(lat) || !isFinite(lng)) return null; // 防止零分母 RATIONAL 产生 NaN/Infinity
       return { lat: latRef === 'S' ? -lat : lat, lng: lngRef === 'W' ? -lng : lng };
     }
     return null;
