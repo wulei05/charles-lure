@@ -1,0 +1,2 @@
+.map { width: 100%; height: 500rpx; }
+.tip { color: #888; padding: 12rpx 24rpx; font-size: 24rpx; }

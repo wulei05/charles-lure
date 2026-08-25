@@ -1,1 +1,10 @@
-<view>占位</view>
+<map class="map" latitude="{{center.latitude}}" longitude="{{center.longitude}}"
+     markers="{{markers}}" bindtap="onMapTap" scale="12"></map>
+<view class="tip">在地图上点击即可标记钓点位置</view>
+<view class="card">
+  <input placeholder="钓点名称（必填）" value="{{form.name}}" data-k="name" bindinput="onInput"/>
+  <input placeholder="水域类型：河/湖/水库/海/野塘" value="{{form.waterType}}" data-k="waterType" bindinput="onInput"/>
+  <textarea placeholder="备注（地形、鱼情）" value="{{form.note}}" data-k="note" bindinput="onInput"/>
+  <photo-uploader fileIds="{{form.photos}}" bind:change="onPhotos"/>
+</view>
+<button class="btn-primary" bindtap="onSave">保存</button>

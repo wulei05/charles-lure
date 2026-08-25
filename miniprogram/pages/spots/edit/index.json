@@ -1,1 +1,1 @@
-{}
+{ "usingComponents": { "photo-uploader": "/components/photo-uploader/index" } }

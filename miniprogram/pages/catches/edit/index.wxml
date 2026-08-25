@@ -5,4 +5,7 @@
   <textarea placeholder="备注" value="{{form.note}}" data-k="note" bindinput="onInput"/>
   <photo-uploader fileIds="{{form.photos}}" bind:change="onPhotos"/>
 </view>
+<picker range="{{spots}}" range-key="name" bindchange="onSpot">
+  <view class="picker">钓点：{{form.spotName || '选择钓点'}}</view>
+</picker>
 <button class="btn-primary" bindtap="onSave">保存</button>

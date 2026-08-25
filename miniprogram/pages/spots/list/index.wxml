@@ -1,1 +1,9 @@
-<view>占位</view>
+<map class="map" latitude="{{center.latitude}}" longitude="{{center.longitude}}" markers="{{markers}}" scale="10"></map>
+<view wx:if="{{items.length}}">
+  <view class="card" wx:for="{{items}}" wx:key="_id" bindtap="goDetail" data-id="{{item._id}}">
+    <view class="title">{{item.name}}</view>
+    <view class="sub">{{item.waterType}}</view>
+  </view>
+</view>
+<empty-state wx:else text="还没有钓点"><button class="btn-primary" bindtap="goEdit">添加钓点</button></empty-state>
+<view class="fab" bindtap="goEdit">＋</view>

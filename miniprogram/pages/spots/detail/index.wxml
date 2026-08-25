@@ -1,1 +1,8 @@
-<view>占位</view>
+<view wx:if="{{doc}}" class="card">
+  <view class="title">{{doc.name}}</view>
+  <view>{{doc.waterType}}</view>
+  <image wx:for="{{doc.photos}}" wx:key="*this" src="{{item}}" mode="widthFix" class="pic"/>
+  <view class="note">{{doc.note}}</view>
+  <button bindtap="onEdit">编辑</button>
+  <button bindtap="onDelete">删除</button>
+</view>
