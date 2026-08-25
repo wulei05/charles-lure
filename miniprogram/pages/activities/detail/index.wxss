@@ -1,0 +1,13 @@
+.cover { width: 100%; }
+.title { font-size: 36rpx; font-weight: bold; }
+.sub { color: #888; margin-top: 6rpx; }
+.desc { margin-top: 12rpx; }
+.h { font-weight: bold; color: #1f6f5c; margin-bottom: 12rpx; }
+.avatars { display: flex; flex-wrap: wrap; }
+.ava { width: 72rpx; height: 72rpx; border-radius: 50%; margin: 6rpx; }
+.rank { display: flex; align-items: center; padding: 12rpx 0; border-bottom: 1rpx solid #eee; }
+.no { width: 48rpx; color: #1f6f5c; }
+.rank .name { flex: 1; margin-left: 12rpx; }
+.score { color: #1f6f5c; }
+.actions button { margin: 12rpx 16rpx; }
+.empty { padding: 120rpx; text-align: center; color: #999; }

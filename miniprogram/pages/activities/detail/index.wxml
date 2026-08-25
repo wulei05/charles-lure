@@ -1,1 +1,39 @@
-<view>占位</view>
+<block wx:if="{{activity}}">
+  <image wx:if="{{activity.cover}}" src="{{activity.cover}}" mode="widthFix" class="cover"/>
+  <view class="card">
+    <view class="title">{{activity.title}}</view>
+    <view class="sub">{{activity._start}} ~ {{activity._end}} · {{activity.spotName || '地点待定'}}</view>
+    <view class="sub">发起人：{{activity.organizerName || '匿名'}}</view>
+    <view class="desc">{{activity.desc}}</view>
+  </view>
+
+  <view class="card">
+    <view class="h">参赛者（{{signups.length}}）</view>
+    <view class="avatars">
+      <image wx:for="{{signups}}" wx:key="_id" src="{{item.avatar || '/assets/avatar-default.png'}}" class="ava"/>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="h">排行榜</view>
+    <view wx:if="{{leaderboard.length}}">
+      <view class="rank" wx:for="{{leaderboard}}" wx:key="openid">
+        <text class="no">{{index + 1}}</text>
+        <image src="{{item.avatar || '/assets/avatar-default.png'}}" class="ava"/>
+        <text class="name">{{item.nickname}}</text>
+        <text class="score">{{item.score}}（{{item.count}}条）</text>
+      </view>
+    </view>
+    <view wx:else class="sub">还没有比赛渔获</view>
+  </view>
+
+  <view class="actions">
+    <button class="btn-primary" bindtap="onSignup">{{signedUp ? '已报名' : '报名参加'}}</button>
+    <button class="btn-primary" bindtap="onRecord">记录比赛渔获</button>
+    <button open-type="share">分享给好友</button>
+    <button wx:if="{{isOrganizer}}" bindtap="onEdit">编辑活动</button>
+  </view>
+</block>
+<view wx:else class="empty">活动不存在或已被删除</view>
+
+<profile-setup wx:if="{{needProfile}}" bind:saved="onProfileSaved" bind:cancel="onProfileCancel"/>
