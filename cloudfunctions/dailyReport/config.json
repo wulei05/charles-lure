@@ -1,1 +1,6 @@
-{ "triggers": [ { "name": "dailyReportTimer", "type": "timer", "config": "0 0 7 * * * *" } ] }
+{
+  "timeout": 60,
+  "triggers": [
+    { "name": "dailyReportTimer", "type": "timer", "config": "0 0 7 * * * *" }
+  ]
+}

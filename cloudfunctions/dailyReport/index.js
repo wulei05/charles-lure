@@ -100,25 +100,29 @@ exports.main = async () => {
   const date = new Date(now + 8 * 3600000).toISOString().slice(0, 10); // 北京时区日期
   const tide = computeTide(now);
 
-  // 各站逐小时水位序列 → 当前值 + 较当日起点增减 + 全站最大波动
+  // 并行抓取：4 站逐小时水位序列 + 降雨 + 天气（避免顺序请求超时）
+  const [seriesResults, rainRaw, weather] = await Promise.all([
+    Promise.all(STATIONS.map((s) => fetchStationSeries(s.code))),
+    getJson('https://sqfb.slt.zj.gov.cn/rest/WaterAndRainBriefInfo/getEightToNowRain'),
+    fetchWeather(),
+  ]);
+
+  // 各站：当前值 + 较当日起点增减 + 全站最大波动
   const stations = [];
   const series = [];
   let maxDeltaAbs = 0;
-  for (const s of STATIONS) {
-    const pts = await fetchStationSeries(s.code); // [{t, level}]
+  STATIONS.forEach((s, i) => {
+    const pts = seriesResults[i] || []; // [{t, level}]
     const latest = pts.length ? pts[pts.length - 1].level : null;
     const first = pts.length ? pts[0].level : null;
     const delta = latest != null && first != null ? Math.round((latest - first) * 100) / 100 : null;
     if (delta != null) maxDeltaAbs = Math.max(maxDeltaAbs, Math.abs(delta));
     stations.push({ name: s.name, code: s.code, level: latest, delta });
     series.push({ station: s.name, points: pts });
-  }
+  });
 
-  const rainRaw = await getJson('https://sqfb.slt.zj.gov.cn/rest/WaterAndRainBriefInfo/getEightToNowRain');
   const recentRainMm = Array.isArray(rainRaw) ? Math.max(0, ...rainRaw.filter((r) => r.ly === '钱塘江水系').map((r) => Number(r.yl) || 0), 0) : 0;
-
   const turbidity = estimateTurbidity({ recentRainMm, levelDeltaAbs: maxDeltaAbs });
-  const weather = await fetchWeather();
   const waterStable = Math.max(0, 1 - Math.min(1, maxDeltaAbs / 2)); // 全站最大波动 2m → 稳定度 0
   const score = computeFishingScore({ waterStable, turbidity, weatherGood: weather ? (weather.rain < 5 ? 1 : 0) : 1, tideLevel: tide.level });
   const sum = summarizeStations(stations, tide.level);
