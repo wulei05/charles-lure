@@ -1,0 +1,19 @@
+<view wx:if="{{report}}">
+  <view class="card head">
+    <view class="date">{{report.date}}</view>
+    <view wx:if="{{report.weather}}" class="weather">{{report.weather.tempNow}}° · {{report.weather.desc}}</view>
+  </view>
+  <view class="cards">
+    <view class="mini"><view class="k">潮汐</view><view class="v">{{report.tide.level}}</view></view>
+    <view class="mini"><view class="k">浊度</view><view class="v">{{report.turbidity}}</view></view>
+    <view class="mini"><view class="k">出钓</view><view class="v">{{report.fishingScore}} 星</view></view>
+  </view>
+  <view class="card">
+    <view class="h">6 站水位</view>
+    <view class="row" wx:for="{{report.stations}}" wx:key="code">
+      <text>{{item.name}}</text><text class="lv">{{item.level == null ? '—' : item.level + ' m'}}</text>
+    </view>
+  </view>
+  <view class="card summary">{{report.summary}}</view>
+</view>
+<view wx:elif="{{!loading}}" class="empty">今日数据生成中，稍后再来</view>

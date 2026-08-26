@@ -1,0 +1,12 @@
+.head { display: flex; justify-content: space-between; align-items: baseline; }
+.date { font-size: 40rpx; font-weight: bold; }
+.weather { color: #666; }
+.cards { display: flex; gap: 16rpx; margin: 0 16rpx; }
+.mini { flex: 1; background: #fff; border-radius: 16rpx; padding: 24rpx; text-align: center; }
+.mini .k { color: #888; font-size: 24rpx; }
+.mini .v { font-size: 32rpx; font-weight: bold; margin-top: 8rpx; color: #1f6f5c; }
+.h { font-weight: bold; color: #1f6f5c; margin-bottom: 12rpx; }
+.row { display: flex; justify-content: space-between; padding: 12rpx 0; border-bottom: 1rpx solid #eee; }
+.lv { color: #1f6f5c; }
+.summary { color: #444; }
+.empty { padding: 160rpx 40rpx; text-align: center; color: #999; }

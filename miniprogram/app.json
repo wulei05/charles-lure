@@ -13,7 +13,8 @@
     "pages/activities/list/index",
     "pages/activities/edit/index",
     "pages/activities/detail/index",
-    "pages/activities/record/index"
+    "pages/activities/record/index",
+    "pages/report/index/index"
   ],
   "window": {
     "navigationBarTitleText": "路亚记录",
@@ -28,7 +29,7 @@
       { "pagePath": "pages/catches/list/index", "text": "渔获" },
       { "pagePath": "pages/spots/list/index", "text": "钓点" },
       { "pagePath": "pages/activities/list/index", "text": "活动" },
-      { "pagePath": "pages/gears/list/index", "text": "装备" },
+      { "pagePath": "pages/report/index/index", "text": "日报" },
       { "pagePath": "pages/mine/index/index", "text": "我的" }
     ]
   },
