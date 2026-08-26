@@ -1,5 +1,11 @@
-<view class="card" bindtap="goCatches"><view class="title">我的渔获 ›</view></view>
-<view class="card" bindtap="goGears"><view class="title">装备管理 ›</view></view>
+<view class="card entries">
+  <view class="entry" bindtap="goCatches">
+    <image class="ei" src="/assets/icons/fish.png"/><text class="el">我的渔获</text><text class="ea">›</text>
+  </view>
+  <view class="entry" bindtap="goGears">
+    <image class="ei" src="/assets/icons/gear.png"/><text class="el">装备管理</text><text class="ea">›</text>
+  </view>
+</view>
 <view class="card">
   <view class="title">总渔获：{{stats.total}}</view>
   <view class="section">鱼种分布</view>

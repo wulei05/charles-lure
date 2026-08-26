@@ -1,3 +1,9 @@
+.entries { padding: 6rpx 24rpx; }
+.entry { display: flex; align-items: center; padding: 26rpx 0; border-bottom: 1rpx solid #f2f2f2; }
+.entry:last-child { border-bottom: none; }
+.ei { width: 44rpx; height: 44rpx; margin-right: 20rpx; }
+.el { flex: 1; font-size: 30rpx; color: #333; }
+.ea { color: #ccc; font-size: 34rpx; }
 .section { margin-top: 24rpx; color: #1f6f5c; font-weight: bold; }
 .stat-row { display: flex; justify-content: space-between; padding: 16rpx 0; border-bottom: 1rpx solid #eee; }
 .count { color: #1f6f5c; }

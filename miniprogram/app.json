@@ -26,10 +26,10 @@
     "color": "#999999",
     "selectedColor": "#1f6f5c",
     "list": [
-      { "pagePath": "pages/spots/list/index", "text": "钓点" },
-      { "pagePath": "pages/activities/list/index", "text": "活动" },
-      { "pagePath": "pages/report/index/index", "text": "日报" },
-      { "pagePath": "pages/mine/index/index", "text": "我的" }
+      { "pagePath": "pages/spots/list/index", "text": "钓点", "iconPath": "assets/tabbar/spot.png", "selectedIconPath": "assets/tabbar/spot-on.png" },
+      { "pagePath": "pages/activities/list/index", "text": "活动", "iconPath": "assets/tabbar/activity.png", "selectedIconPath": "assets/tabbar/activity-on.png" },
+      { "pagePath": "pages/report/index/index", "text": "日报", "iconPath": "assets/tabbar/report.png", "selectedIconPath": "assets/tabbar/report-on.png" },
+      { "pagePath": "pages/mine/index/index", "text": "我的", "iconPath": "assets/tabbar/me.png", "selectedIconPath": "assets/tabbar/me-on.png" }
     ]
   },
   "sitemapLocation": "sitemap.json",
