@@ -1,0 +1,1 @@
+{ "triggers": [ { "name": "dailyReportTimer", "type": "timer", "config": "0 0 7 * * * *" } ] }
