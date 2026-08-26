@@ -1,4 +1,6 @@
 .card { padding: 24rpx; background: #fff; border-radius: 12rpx; margin: 16rpx; }
-.card input, .card textarea { display: block; width: 100%; padding: 16rpx; box-sizing: border-box; border-bottom: 1rpx solid #eee; margin-bottom: 16rpx; }
-.picker { padding: 16rpx; border-bottom: 1rpx solid #eee; margin-bottom: 16rpx; color: #333; }
-.label { color: #666; font-size: 28rpx; margin-bottom: 12rpx; }
+/* 给 input 显式高度 + line-height，避免 border-box 下 padding 吃掉高度导致文字上下被切 */
+.card input { display: block; width: 100%; box-sizing: border-box; height: 88rpx; line-height: 56rpx; padding: 16rpx; border-bottom: 1rpx solid #eee; margin-bottom: 8rpx; }
+.card textarea { display: block; width: 100%; box-sizing: border-box; min-height: 160rpx; line-height: 44rpx; padding: 16rpx; border-bottom: 1rpx solid #eee; margin-bottom: 8rpx; }
+.picker { padding: 24rpx 16rpx; border-bottom: 1rpx solid #eee; margin-bottom: 8rpx; color: #333; }
+.label { color: #666; font-size: 28rpx; margin: 20rpx 0 12rpx; }

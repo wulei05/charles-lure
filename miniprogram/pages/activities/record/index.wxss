@@ -1,26 +1,4 @@
-.card {
-  padding: 16px;
-  margin: 16px;
-  background: #fff;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.card input {
-  padding: 12px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 14px;
-}
-
-.btn-primary {
-  margin: 16px;
-  padding: 12px;
-  background: #07c160;
-  color: white;
-  border-radius: 4px;
-  font-size: 16px;
-  font-weight: bold;
-}
+.card { padding: 24rpx; background: #fff; border-radius: 12rpx; margin: 16rpx; }
+/* 与发起活动页一致：显式高度避免文字被切 */
+.card input { display: block; width: 100%; box-sizing: border-box; height: 88rpx; line-height: 56rpx; padding: 16rpx; border-bottom: 1rpx solid #eee; margin-bottom: 8rpx; }
+.btn-primary { display: block; margin: 24rpx 16rpx; padding: 22rpx; text-align: center; border-radius: 12rpx; font-size: 32rpx; font-weight: bold; }
