@@ -8,10 +8,18 @@
     <view class="mini"><view class="k">浊度</view><view class="v">{{report.turbidity}}</view></view>
     <view class="mini"><view class="k">出钓</view><view class="v">{{report.fishingScore}} 星</view></view>
   </view>
+  <view class="card" wx:if="{{hasSeries}}">
+    <view class="h">水位过程（近 24 小时）</view>
+    <canvas type="2d" id="waterChart" class="chart"></canvas>
+  </view>
   <view class="card">
     <view class="h">6 站水位</view>
     <view class="row" wx:for="{{report.stations}}" wx:key="code">
-      <text>{{item.name}}</text><text class="lv">{{item.level == null ? '—' : item.level + ' m'}}</text>
+      <text>{{item.name}}</text>
+      <view class="lvbox">
+        <text class="lv">{{item.level == null ? '—' : item.level + ' m'}}</text>
+        <text wx:if="{{item.delta != null}}" class="{{item.delta > 0 ? 'up' : (item.delta < 0 ? 'down' : 'flat')}}">{{item.delta > 0 ? '↑' : (item.delta < 0 ? '↓' : '·')}}{{item.delta == 0 ? '' : item.delta}}</text>
+      </view>
     </view>
   </view>
   <view class="card summary">{{report.summary}}</view>
