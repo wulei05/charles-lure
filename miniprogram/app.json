@@ -6,6 +6,7 @@
     "pages/catches/detail/index",
     "pages/spots/edit/index",
     "pages/spots/detail/index",
+    "pages/spots/discover/index",
     "pages/gears/list/index",
     "pages/gears/edit/index",
     "pages/mine/index/index",

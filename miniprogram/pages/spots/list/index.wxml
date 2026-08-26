@@ -1,9 +1,23 @@
-<map class="map" latitude="{{center.latitude}}" longitude="{{center.longitude}}" markers="{{markers}}" scale="10"></map>
-<view wx:if="{{items.length}}">
+<view class="topbar">
+  <picker class="citypick" range="{{cities}}" range-key="name" value="{{cityIndex}}" bindchange="onCity">
+    <view class="citysel"><text class="pin">📍</text>{{cityName}}<text class="arr">▾</text></view>
+  </picker>
+  <view class="discover" bindtap="goDiscover"><text class="ico">🔍</text>发现钓点</view>
+</view>
+
+<map class="map" latitude="{{center.latitude}}" longitude="{{center.longitude}}" markers="{{markers}}" scale="11"></map>
+
+<view class="list" wx:if="{{items.length}}">
   <view class="card" wx:for="{{items}}" wx:key="_id" bindtap="goDetail" data-id="{{item._id}}">
-    <view class="title">{{item.name}}</view>
-    <view class="sub">{{item.waterType}}</view>
+    <view class="c-main">
+      <view class="title">{{item.name}}</view>
+      <view class="sub">{{item.waterType || '未分类'}}{{item.note ? ' · ' + item.note : ''}}</view>
+    </view>
+    <text class="arr2">›</text>
   </view>
 </view>
-<empty-state wx:else text="还没有钓点"><button class="btn-primary" bindtap="goEdit">添加钓点</button></empty-state>
+<empty-state wx:else text="还没有钓点，去发现或手动添加">
+  <button class="btn-primary" bindtap="goDiscover">发现钓点</button>
+</empty-state>
+
 <view class="fab" bindtap="goEdit">＋</view>
