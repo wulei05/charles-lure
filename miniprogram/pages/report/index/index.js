@@ -1,5 +1,8 @@
 const db = require('../../../utils/db');
 
+const COLORS = ['#1f6f5c', '#e67e22', '#2980b9', '#8e44ad', '#c0392b', '#16a085'];
+const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
 Page({
   data: { report: null, dateStr: '', loading: true, hasSeries: false },
   onShow() { this.load(); },
@@ -8,7 +11,16 @@ Page({
     try {
       const res = await db.col('daily_reports').where({ date: today }).get();
       const report = res.data[0] || null;
-      const hasSeries = !!(report && Array.isArray(report.series) && report.series.some((s) => s.points && s.points.length));
+      let hasSeries = false;
+      if (report) {
+        report.stations = (report.stations || []).map((s, i) => ({ ...s, _color: COLORS[i % COLORS.length] }));
+        const score = report.fishingScore || 0;
+        report._stars = [0, 1, 2, 3, 4].map((i) => (score >= i + 1 ? 'full' : score >= i + 0.5 ? 'half' : 'empty'));
+        const d = new Date(report.date + 'T00:00:00');
+        report._weekday = WEEKDAYS[isNaN(d.getDay()) ? 0 : d.getDay()];
+        report._md = report.date.slice(5); // MM-DD
+        hasSeries = !!(Array.isArray(report.series) && report.series.some((s) => s.points && s.points.length));
+      }
       this.setData({ report, dateStr: today, loading: false, hasSeries }, () => {
         if (hasSeries) this.drawChart();
       });
@@ -41,13 +53,13 @@ Page({
       for (let g = 0; g <= 4; g++) {
         const yy = padT + (g / 4) * plotH;
         ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
-        ctx.fillStyle = '#999';
+        ctx.fillStyle = '#bbb';
         ctx.fillText((maxY - (g / 4) * (maxY - minY)).toFixed(1), 6, yy + 3);
       }
 
-      const colors = ['#1f6f5c', '#e67e22', '#2980b9', '#8e44ad', '#c0392b', '#16a085'];
       series.forEach((s, si) => {
-        ctx.strokeStyle = colors[si % colors.length]; ctx.lineWidth = 2; ctx.beginPath();
+        ctx.strokeStyle = COLORS[si % COLORS.length]; ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
         s.points.forEach((p, i) => {
           const px = xOf(i, s.points.length), py = yOf(p.level);
           if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
@@ -57,11 +69,11 @@ Page({
 
       let lx = padL;
       series.forEach((s, si) => {
-        ctx.fillStyle = colors[si % colors.length];
-        ctx.fillRect(lx, H - 14, 8, 8);
-        ctx.fillStyle = '#666';
-        ctx.fillText(s.station, lx + 11, H - 7);
-        lx += 11 + ctx.measureText(s.station).width + 12;
+        ctx.fillStyle = COLORS[si % COLORS.length];
+        ctx.beginPath(); ctx.arc(lx + 4, H - 10, 4, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = '#666'; ctx.font = '10px sans-serif';
+        ctx.fillText(s.station, lx + 12, H - 7);
+        lx += 12 + ctx.measureText(s.station).width + 14;
       });
     });
   },

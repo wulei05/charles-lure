@@ -1,19 +1,83 @@
-.head { display: flex; justify-content: space-between; align-items: baseline; }
-.date { font-size: 40rpx; font-weight: bold; }
+.page { padding-bottom: 40rpx; }
+
+/* 顶部：大日期 + 星期 + 天气 */
+.head {
+  margin: 16rpx;
+  padding: 32rpx 28rpx;
+  border-radius: 20rpx;
+  background: linear-gradient(135deg, #1f6f5c 0%, #2b8f77 100%);
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 8rpx 24rpx rgba(31, 111, 92, 0.25);
+}
+.head-left { display: flex; align-items: baseline; }
+.md { font-size: 72rpx; font-weight: 800; letter-spacing: 1rpx; }
+.head-sub { display: flex; flex-direction: column; margin-left: 16rpx; }
+.wk { font-size: 30rpx; font-weight: 600; }
+.yr { font-size: 22rpx; opacity: 0.8; }
 .weather { display: flex; flex-direction: column; align-items: flex-end; }
-.wnow { color: #333; font-size: 30rpx; }
-.wrange { color: #999; font-size: 24rpx; margin-top: 4rpx; }
-.cards { display: flex; gap: 16rpx; margin: 0 16rpx; }
-.mini { flex: 1; background: #fff; border-radius: 16rpx; padding: 24rpx; text-align: center; }
-.mini .k { color: #888; font-size: 24rpx; }
-.mini .v { font-size: 32rpx; font-weight: bold; margin-top: 8rpx; color: #1f6f5c; }
-.h { font-weight: bold; color: #1f6f5c; margin-bottom: 12rpx; }
-.row { display: flex; justify-content: space-between; align-items: center; padding: 12rpx 0; border-bottom: 1rpx solid #eee; }
-.lvbox { display: flex; align-items: baseline; gap: 12rpx; }
-.lv { color: #1f6f5c; font-weight: bold; }
-.up { color: #c0392b; font-size: 24rpx; }
+.wnow { font-size: 34rpx; font-weight: 600; }
+.wrange { font-size: 24rpx; opacity: 0.85; margin-top: 6rpx; }
+
+/* 三张指标卡 */
+.cards { display: flex; gap: 16rpx; margin: 16rpx; }
+.mini {
+  flex: 1;
+  background: #fff;
+  border-radius: 18rpx;
+  padding: 26rpx 12rpx;
+  text-align: center;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+  border-top: 6rpx solid #ccc;
+}
+.mini.tide { border-top-color: #2980b9; }
+.mini.turb { border-top-color: #7f8c8d; }
+.mini.fish { border-top-color: #e67e22; }
+.mini .k { color: #999; font-size: 24rpx; }
+.mini .v { font-size: 34rpx; font-weight: 700; margin-top: 10rpx; color: #333; }
+.mini.tide .v { color: #2980b9; }
+.stars { margin-top: 8rpx; font-size: 32rpx; letter-spacing: 2rpx; }
+.star.full { color: #f5a623; }
+.star.half { color: #f5a623; opacity: 0.5; }
+.star.empty { color: #ddd; }
+
+/* 卡片通用 */
+.card {
+  background: #fff;
+  border-radius: 18rpx;
+  padding: 26rpx;
+  margin: 16rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+}
+.h { font-weight: 700; color: #1f6f5c; margin-bottom: 16rpx; font-size: 30rpx; }
+.h-sub { color: #aaa; font-size: 22rpx; font-weight: 400; margin-left: 8rpx; }
+.chart { width: 100%; height: 380rpx; }
+
+/* 6 站水位 */
+.row { display: flex; justify-content: space-between; align-items: center; padding: 18rpx 0; border-bottom: 1rpx solid #f2f2f2; }
+.row:last-child { border-bottom: none; }
+.st { display: flex; align-items: center; }
+.dot { width: 16rpx; height: 16rpx; border-radius: 50%; margin-right: 14rpx; }
+.lvbox { display: flex; align-items: baseline; gap: 14rpx; }
+.lv { color: #333; font-weight: 700; font-size: 30rpx; }
+.up { color: #e74c3c; font-size: 24rpx; }
 .down { color: #16a085; font-size: 24rpx; }
 .flat { color: #999; font-size: 24rpx; }
-.chart { width: 100%; height: 360rpx; }
-.summary { color: #444; }
-.empty { padding: 160rpx 40rpx; text-align: center; color: #999; }
+
+/* 结论 callout */
+.callout {
+  position: relative;
+  margin: 16rpx;
+  padding: 26rpx 28rpx 26rpx 30rpx;
+  background: #f0f7f4;
+  border-left: 8rpx solid #1f6f5c;
+  border-radius: 12rpx;
+  color: #33443f;
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+.callout .quote { color: #1f6f5c; font-size: 44rpx; font-weight: 800; margin-right: 4rpx; vertical-align: -8rpx; }
+
+.empty { padding: 200rpx 40rpx; text-align: center; color: #999; }
