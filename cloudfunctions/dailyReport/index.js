@@ -1,5 +1,6 @@
 const cloud = require('wx-server-sdk');
 const https = require('https');
+const zlib = require('zlib');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
 
@@ -49,11 +50,39 @@ function summarizeStations(stations, tideLevel) {
 // —— 隔离适配器：逐小时水位序列（端点 build 期锁定，先占位）——
 async function fetchStationSeries(code) { return []; } // TODO(build/HAR): 接入 :30050 实时过程 XHR
 
+// 和风天气：响应为 gzip，新账号为专属 host；host/key/坐标走环境变量
+function httpsJsonGz(url) {
+  return new Promise((resolve) => {
+    https.get(url, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        try {
+          let buf = Buffer.concat(chunks);
+          if ((res.headers['content-encoding'] || '').includes('gzip')) buf = zlib.gunzipSync(buf);
+          resolve(JSON.parse(buf.toString('utf8')));
+        } catch (e) { resolve(null); }
+      });
+    }).on('error', () => resolve(null));
+  });
+}
+
 async function fetchWeather() {
   const key = process.env.QWEATHER_KEY;
   if (!key) return null;
-  // 富阳 location id 或经纬度；build 期填实际 QWeather 请求
-  return null; // TODO(build): QWeather now weather
+  const host = process.env.QWEATHER_HOST || 'devapi.qweather.com';
+  const loc = process.env.QWEATHER_LOC || '119.96,30.05'; // 富阳
+  const now = await httpsJsonGz(`https://${host}/v7/weather/now?location=${loc}&key=${key}`);
+  if (!now || now.code !== '200' || !now.now) return null;
+  const d3 = await httpsJsonGz(`https://${host}/v7/weather/3d?location=${loc}&key=${key}`);
+  const today = d3 && d3.daily && d3.daily[0];
+  return {
+    tempNow: Number(now.now.temp),
+    tempMin: today ? Number(today.tempMin) : null,
+    tempMax: today ? Number(today.tempMax) : null,
+    rain: Number(now.now.precip) || 0,
+    desc: now.now.text,
+  };
 }
 
 exports.main = async () => {
