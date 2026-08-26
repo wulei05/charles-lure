@@ -4,9 +4,14 @@ const zlib = require('zlib');
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 const db = cloud.database();
 
+// 钱塘江-富春江主江 6 站，上游 → 下游
 const STATIONS = [
-  { name: '桐庐', code: '70101700' }, { name: '富阳', code: '70102000' },
-  { name: '之江', code: '70102150' }, { name: '七堡', code: '70102700' },
+  { name: '桐庐', code: '70101700' },
+  { name: '东吴大桥', code: '70101801' },
+  { name: '富阳', code: '70102000' },
+  { name: '之江', code: '70102150' },
+  { name: '三堡外江', code: '70102550' },
+  { name: '七堡', code: '70102700' },
 ];
 
 function getJson(url) {

@@ -44,7 +44,7 @@ Page({
       series.forEach((s) => s.points.forEach((p) => allLv.push(p.level)));
       let minY = Math.min.apply(null, allLv), maxY = Math.max.apply(null, allLv);
       if (minY === maxY) { minY -= 0.5; maxY += 0.5; }
-      const padL = 44, padR = 12, padT = 12, padB = 28;
+      const padL = 44, padR = 12, padT = 12, padB = 48;
       const plotW = W - padL - padR, plotH = H - padT - padB;
       const xOf = (i, n) => padL + (n <= 1 ? 0 : (i / (n - 1)) * plotW);
       const yOf = (v) => padT + plotH - ((v - minY) / (maxY - minY)) * plotH;
@@ -67,13 +67,17 @@ Page({
         ctx.stroke();
       });
 
-      let lx = padL;
+      // 图例：一行放不下则换到第二行
+      ctx.font = '10px sans-serif';
+      let lx = padL, ly = H - 26;
       series.forEach((s, si) => {
+        const itemW = 12 + ctx.measureText(s.station).width + 14;
+        if (lx + itemW > W - padR) { lx = padL; ly += 16; }
         ctx.fillStyle = COLORS[si % COLORS.length];
-        ctx.beginPath(); ctx.arc(lx + 4, H - 10, 4, 0, 2 * Math.PI); ctx.fill();
-        ctx.fillStyle = '#666'; ctx.font = '10px sans-serif';
-        ctx.fillText(s.station, lx + 12, H - 7);
-        lx += 12 + ctx.measureText(s.station).width + 14;
+        ctx.beginPath(); ctx.arc(lx + 4, ly, 4, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = '#666';
+        ctx.fillText(s.station, lx + 12, ly + 3);
+        lx += itemW;
       });
     });
   },

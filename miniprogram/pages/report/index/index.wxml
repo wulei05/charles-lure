@@ -34,7 +34,7 @@
   </view>
 
   <view class="card">
-    <view class="h">6 站水位</view>
+    <view class="h">{{report.stations.length}} 站水位</view>
     <view class="row" wx:for="{{report.stations}}" wx:key="code">
       <view class="st"><view class="dot" style="background:{{item._color}}"></view><text>{{item.name}}</text></view>
       <view class="lvbox">

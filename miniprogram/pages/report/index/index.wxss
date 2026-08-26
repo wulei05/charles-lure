@@ -53,7 +53,7 @@
 }
 .h { font-weight: 700; color: #1f6f5c; margin-bottom: 16rpx; font-size: 30rpx; }
 .h-sub { color: #aaa; font-size: 22rpx; font-weight: 400; margin-left: 8rpx; }
-.chart { width: 100%; height: 380rpx; }
+.chart { width: 100%; height: 440rpx; }
 
 /* 6 站水位 */
 .row { display: flex; justify-content: space-between; align-items: center; padding: 18rpx 0; border-bottom: 1rpx solid #f2f2f2; }
