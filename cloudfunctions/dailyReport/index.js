@@ -72,7 +72,7 @@ exports.main = async () => {
   }
 
   const rainRaw = await getJson('https://sqfb.slt.zj.gov.cn/rest/WaterAndRainBriefInfo/getEightToNowRain');
-  const recentRainMm = Array.isArray(rainRaw) ? Math.max(0, ...rainRaw.filter((r) => r.ly === '钱塘江水系').map((r) => r.yl || 0), 0) : 0;
+  const recentRainMm = Array.isArray(rainRaw) ? Math.max(0, ...rainRaw.filter((r) => r.ly === '钱塘江水系').map((r) => Number(r.yl) || 0), 0) : 0;
 
   const turbidity = estimateTurbidity({ recentRainMm, levelDeltaAbs: 0 });
   const weather = await fetchWeather();
