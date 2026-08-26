@@ -1,1 +1,4 @@
-{ "usingComponents": { "empty-state": "/components/empty-state/index" } }
+{
+  "navigationBarTitleText": "我的渔获",
+  "usingComponents": { "empty-state": "/components/empty-state/index" }
+}

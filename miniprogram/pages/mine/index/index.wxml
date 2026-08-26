@@ -1,3 +1,4 @@
+<view class="card" bindtap="goCatches"><view class="title">我的渔获 ›</view></view>
 <view class="card" bindtap="goGears"><view class="title">装备管理 ›</view></view>
 <view class="card">
   <view class="title">总渔获：{{stats.total}}</view>

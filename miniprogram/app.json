@@ -1,9 +1,9 @@
 {
   "pages": [
+    "pages/spots/list/index",
     "pages/catches/list/index",
     "pages/catches/edit/index",
     "pages/catches/detail/index",
-    "pages/spots/list/index",
     "pages/spots/edit/index",
     "pages/spots/detail/index",
     "pages/gears/list/index",
@@ -26,7 +26,6 @@
     "color": "#999999",
     "selectedColor": "#1f6f5c",
     "list": [
-      { "pagePath": "pages/catches/list/index", "text": "渔获" },
       { "pagePath": "pages/spots/list/index", "text": "钓点" },
       { "pagePath": "pages/activities/list/index", "text": "活动" },
       { "pagePath": "pages/report/index/index", "text": "日报" },
