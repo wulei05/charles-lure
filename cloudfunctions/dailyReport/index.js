@@ -48,7 +48,17 @@ function summarizeStations(stations, tideLevel) {
 }
 
 // —— 隔离适配器：逐小时水位序列（端点 build 期锁定，先占位）——
-async function fetchStationSeries(code) { return []; } // TODO(build/HAR): 接入 :30050 实时过程 XHR
+// 逐小时水位序列：/rest/water/getHisData?zm=站号&st&et&jg=1&lx=0 → pz[{tm 时间, sw 水位}]
+async function fetchStationSeries(code) {
+  const pad = (n) => String(n).padStart(2, '0');
+  const bj = new Date(Date.now() + 8 * 3600000); // 北京时钟
+  const fmt = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:00`;
+  const et = fmt(bj), st = fmt(new Date(bj.getTime() - 24 * 3600000));
+  const url = `https://sqfb.slt.zj.gov.cn/rest/water/getHisData?zm=${code}&st=${st}&et=${et}&jg=1&lx=0`;
+  const data = await getJson(url);
+  const pz = data && Array.isArray(data.pz) ? data.pz : [];
+  return pz.filter((p) => p.sw != null).map((p) => ({ t: p.tm, level: Number(p.sw) }));
+}
 
 // 和风天气：响应为 gzip，新账号为专属 host；host/key/坐标走环境变量
 function httpsJsonGz(url) {
@@ -90,22 +100,27 @@ exports.main = async () => {
   const date = new Date(now + 8 * 3600000).toISOString().slice(0, 10); // 北京时区日期
   const tide = computeTide(now);
 
-  // 水位站清单（当前值来源待锁定；先用 series 尾值/占位）
+  // 各站逐小时水位序列 → 当前值 + 较当日起点增减 + 全站最大波动
   const stations = [];
   const series = [];
+  let maxDeltaAbs = 0;
   for (const s of STATIONS) {
     const pts = await fetchStationSeries(s.code); // [{t, level}]
     const latest = pts.length ? pts[pts.length - 1].level : null;
-    stations.push({ name: s.name, code: s.code, level: latest, delta: null });
+    const first = pts.length ? pts[0].level : null;
+    const delta = latest != null && first != null ? Math.round((latest - first) * 100) / 100 : null;
+    if (delta != null) maxDeltaAbs = Math.max(maxDeltaAbs, Math.abs(delta));
+    stations.push({ name: s.name, code: s.code, level: latest, delta });
     series.push({ station: s.name, points: pts });
   }
 
   const rainRaw = await getJson('https://sqfb.slt.zj.gov.cn/rest/WaterAndRainBriefInfo/getEightToNowRain');
   const recentRainMm = Array.isArray(rainRaw) ? Math.max(0, ...rainRaw.filter((r) => r.ly === '钱塘江水系').map((r) => Number(r.yl) || 0), 0) : 0;
 
-  const turbidity = estimateTurbidity({ recentRainMm, levelDeltaAbs: 0 });
+  const turbidity = estimateTurbidity({ recentRainMm, levelDeltaAbs: maxDeltaAbs });
   const weather = await fetchWeather();
-  const score = computeFishingScore({ waterStable: 0.6, turbidity, weatherGood: weather ? (weather.rain < 5 ? 1 : 0) : 1, tideLevel: tide.level });
+  const waterStable = Math.max(0, 1 - Math.min(1, maxDeltaAbs / 2)); // 全站最大波动 2m → 稳定度 0
+  const score = computeFishingScore({ waterStable, turbidity, weatherGood: weather ? (weather.rain < 5 ? 1 : 0) : 1, tideLevel: tide.level });
   const sum = summarizeStations(stations, tide.level);
 
   const doc = { date, weather, tide, turbidity, fishingScore: score, stations, avgLevel: sum.avgLevel, series, warnings: {}, summary: sum.text, updatedAt: now };
