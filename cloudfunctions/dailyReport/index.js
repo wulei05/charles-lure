@@ -129,7 +129,8 @@ exports.main = async () => {
 
   const doc = { date, weather, tide, turbidity, fishingScore: score, stations, avgLevel: sum.avgLevel, series, warnings: {}, summary: sum.text, updatedAt: now };
   const existing = await db.collection('daily_reports').where({ date }).get();
-  if (existing.data.length) await db.collection('daily_reports').doc(existing.data[0]._id).update({ data: doc });
+  // 用 set 全量覆盖（避免 update 深合并把 null 字段升级为对象时报错）
+  if (existing.data.length) await db.collection('daily_reports').doc(existing.data[0]._id).set({ data: { ...doc, createdAt: existing.data[0].createdAt || now } });
   else await db.collection('daily_reports').add({ data: { ...doc, createdAt: now } });
   return { date, score, tide: tide.level };
 };
