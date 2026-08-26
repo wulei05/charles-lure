@@ -4,24 +4,26 @@
       <text class="md">{{report._md}}</text>
       <view class="head-sub">
         <text class="wk">{{report._weekday}}</text>
-        <text class="yr">{{report.date}}</text>
+        <text class="yr">水情日报</text>
       </view>
     </view>
     <view wx:if="{{report.weather}}" class="weather">
-      <text class="wnow">{{report.weather.tempNow}}° {{report.weather.desc}}</text>
-      <text wx:if="{{report.weather.tempMin != null}}" class="wrange">{{report.weather.tempMin}}° ~ {{report.weather.tempMax}}°</text>
+      <text class="wnow">{{report._wemoji}} {{report.weather.tempNow}}°</text>
+      <text class="wdesc">{{report.weather.desc}}<text wx:if="{{report.weather.tempMin != null}}" class="wrange">  {{report.weather.tempMin}}°~{{report.weather.tempMax}}°</text></text>
     </view>
   </view>
 
   <view class="cards">
     <view class="mini tide">
-      <view class="k">潮汐</view><view class="v">{{report.tide.level}}</view>
+      <view class="k"><text class="mi">🌊</text>潮汐</view>
+      <view class="v">{{report.tide.level}}</view>
     </view>
     <view class="mini turb">
-      <view class="k">浊度</view><view class="v">{{report.turbidity}}</view>
+      <view class="k"><text class="mi">💧</text>浊度</view>
+      <view class="v">{{report.turbidity}}</view>
     </view>
     <view class="mini fish">
-      <view class="k">出钓指数</view>
+      <view class="k"><text class="mi">🎣</text>出钓</view>
       <view class="stars">
         <text wx:for="{{report._stars}}" wx:key="index" class="star {{item}}">{{item == 'empty' ? '☆' : '★'}}</text>
       </view>
@@ -34,18 +36,21 @@
   </view>
 
   <view class="card">
-    <view class="h">{{report.stations.length}} 站水位</view>
-    <view class="row" wx:for="{{report.stations}}" wx:key="code">
-      <view class="st"><view class="dot" style="background:{{item._color}}"></view><text>{{item.name}}</text></view>
-      <view class="lvbox">
-        <text class="lv">{{item.level == null ? '—' : item.level + ' m'}}</text>
-        <text wx:if="{{item.delta != null}}" class="{{item.delta > 0 ? 'up' : (item.delta < 0 ? 'down' : 'flat')}}">{{item.delta > 0 ? '↑' : (item.delta < 0 ? '↓' : '·')}}{{item.delta == 0 ? '' : item.delta}}</text>
+    <view class="h">{{report.stations.length}} 站水位 <text class="h-sub">上游 → 下游</text></view>
+    <view class="srow" wx:for="{{report.stations}}" wx:key="code">
+      <view class="sline">
+        <view class="st"><view class="dot" style="background:{{item._color}}"></view><text class="sn">{{item.name}}</text></view>
+        <view class="lvbox">
+          <text class="lv">{{item.level == null ? '—' : item.level + ' m'}}</text>
+          <text wx:if="{{item.delta != null}}" class="pill {{item.delta > 0 ? 'up' : (item.delta < 0 ? 'down' : 'flat')}}">{{item.delta > 0 ? '↑' : (item.delta < 0 ? '↓' : '')}}{{item.delta == 0 ? '持平' : item.delta}}</text>
+        </view>
       </view>
+      <view class="sbar"><view class="sbar-fill" style="width:{{item._pct}}%;background:{{item._color}}"></view></view>
     </view>
   </view>
 
   <view class="callout">
-    <text class="quote">“</text>{{report.summary}}
+    <text class="quote">"</text>{{report.summary}}
   </view>
 </view>
 <view wx:elif="{{!loading}}" class="empty">今日数据生成中，稍后再来</view>

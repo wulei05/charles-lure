@@ -3,6 +3,18 @@ const db = require('../../../utils/db');
 const COLORS = ['#1f6f5c', '#e67e22', '#2980b9', '#8e44ad', '#c0392b', '#16a085'];
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
+function weatherEmoji(desc) {
+  const d = desc || '';
+  if (/雷/.test(d)) return '⛈️';
+  if (/雪/.test(d)) return '❄️';
+  if (/雨/.test(d)) return '🌧️';
+  if (/雾|霾/.test(d)) return '🌫️';
+  if (/阴/.test(d)) return '☁️';
+  if (/云/.test(d)) return '⛅';
+  if (/晴/.test(d)) return '☀️';
+  return '🌤️';
+}
+
 Page({
   data: { report: null, dateStr: '', loading: true, hasSeries: false },
   onShow() { this.load(); },
@@ -13,12 +25,21 @@ Page({
       const report = res.data[0] || null;
       let hasSeries = false;
       if (report) {
-        report.stations = (report.stations || []).map((s, i) => ({ ...s, _color: COLORS[i % COLORS.length] }));
+        const raw = report.stations || [];
+        const levels = raw.map((s) => s.level).filter((v) => v != null);
+        const lo = levels.length ? Math.min.apply(null, levels) : 0;
+        const hi = levels.length ? Math.max.apply(null, levels) : 1;
+        report.stations = raw.map((s, i) => ({
+          ...s,
+          _color: COLORS[i % COLORS.length],
+          _pct: s.level != null ? (hi > lo ? Math.round((s.level - lo) / (hi - lo) * 100) : 60) : 0,
+        }));
         const score = report.fishingScore || 0;
         report._stars = [0, 1, 2, 3, 4].map((i) => (score >= i + 1 ? 'full' : score >= i + 0.5 ? 'half' : 'empty'));
         const d = new Date(report.date + 'T00:00:00');
         report._weekday = WEEKDAYS[isNaN(d.getDay()) ? 0 : d.getDay()];
-        report._md = report.date.slice(5); // MM-DD
+        report._md = report.date.slice(5);
+        report._wemoji = report.weather ? weatherEmoji(report.weather.desc) : '';
         hasSeries = !!(Array.isArray(report.series) && report.series.some((s) => s.points && s.points.length));
       }
       this.setData({ report, dateStr: today, loading: false, hasSeries }, () => {
@@ -49,7 +70,7 @@ Page({
       const xOf = (i, n) => padL + (n <= 1 ? 0 : (i / (n - 1)) * plotW);
       const yOf = (v) => padT + plotH - ((v - minY) / (maxY - minY)) * plotH;
 
-      ctx.strokeStyle = '#eee'; ctx.lineWidth = 1; ctx.font = '10px sans-serif';
+      ctx.strokeStyle = '#eef0f0'; ctx.lineWidth = 1; ctx.font = '10px sans-serif';
       for (let g = 0; g <= 4; g++) {
         const yy = padT + (g / 4) * plotH;
         ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(W - padR, yy); ctx.stroke();
@@ -67,7 +88,6 @@ Page({
         ctx.stroke();
       });
 
-      // 图例：一行放不下则换到第二行
       ctx.font = '10px sans-serif';
       let lx = padL, ly = H - 26;
       series.forEach((s, si) => {
