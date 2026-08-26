@@ -1,7 +1,10 @@
 <view wx:if="{{report}}">
   <view class="card head">
     <view class="date">{{report.date}}</view>
-    <view wx:if="{{report.weather}}" class="weather">{{report.weather.tempNow}}° · {{report.weather.desc}}</view>
+    <view wx:if="{{report.weather}}" class="weather">
+      <text class="wnow">{{report.weather.tempNow}}° {{report.weather.desc}}</text>
+      <text wx:if="{{report.weather.tempMin != null}}" class="wrange">{{report.weather.tempMin}}° ~ {{report.weather.tempMax}}°</text>
+    </view>
   </view>
   <view class="cards">
     <view class="mini"><view class="k">潮汐</view><view class="v">{{report.tide.level}}</view></view>

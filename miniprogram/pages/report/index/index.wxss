@@ -1,6 +1,8 @@
 .head { display: flex; justify-content: space-between; align-items: baseline; }
 .date { font-size: 40rpx; font-weight: bold; }
-.weather { color: #666; }
+.weather { display: flex; flex-direction: column; align-items: flex-end; }
+.wnow { color: #333; font-size: 30rpx; }
+.wrange { color: #999; font-size: 24rpx; margin-top: 4rpx; }
 .cards { display: flex; gap: 16rpx; margin: 0 16rpx; }
 .mini { flex: 1; background: #fff; border-radius: 16rpx; padding: 24rpx; text-align: center; }
 .mini .k { color: #888; font-size: 24rpx; }
