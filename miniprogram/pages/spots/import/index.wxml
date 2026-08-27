@@ -1,0 +1,20 @@
+<view class="page">
+  <view class="tip">
+    每行一个钓点，格式：<text class="mono">名称,纬度,经度</text>
+    （经纬度顺序可自动识别；支持逗号 / 中文逗号 / 制表符分隔，表头会自动跳过）
+  </view>
+  <textarea class="ta" placeholder="例如：\n之江大桥,30.19,120.15\n富春江,120.05,30.05" value="{{text}}" bindinput="onText" maxlength="-1" />
+  <view class="btn ghost" bindtap="doParse">解析预览</view>
+
+  <block wx:if="{{parsed}}">
+    <view class="cnt" wx:if="{{preview.length}}">共解析到 {{preview.length}} 个钓点</view>
+    <view class="plist">
+      <view class="pitem" wx:for="{{preview}}" wx:key="index">
+        <view class="pname">{{item.name}}</view>
+        <view class="pcoord">{{item.lat}}, {{item.lng}}</view>
+      </view>
+    </view>
+    <view class="btn primary" wx:if="{{preview.length}}" bindtap="doImport">导入 {{preview.length}} 个钓点</view>
+    <view class="empty" wx:else>没有解析到有效钓点，请检查格式</view>
+  </block>
+</view>

@@ -5,7 +5,16 @@
   <view class="discover" bindtap="goDiscover"><text class="ico">🔍</text>发现钓点</view>
 </view>
 
-<map class="map" latitude="{{center.latitude}}" longitude="{{center.longitude}}" markers="{{markers}}" scale="11"></map>
+<view class="mapwrap">
+  <map class="map" latitude="{{center.latitude}}" longitude="{{center.longitude}}" markers="{{markers}}" scale="11"></map>
+  <view class="stationtoggle {{showStations ? 'on' : ''}}" bindtap="toggleStations">
+    <text class="ico">🌊</text>{{stationLoading ? '加载中…' : '水情站'}}
+  </view>
+</view>
+
+<view class="actionrow">
+  <view class="act" bindtap="goImport"><text class="ico">📄</text>文件导入</view>
+</view>
 
 <view class="list" wx:if="{{items.length}}">
   <view class="card" wx:for="{{items}}" wx:key="_id" bindtap="goDetail" data-id="{{item._id}}">

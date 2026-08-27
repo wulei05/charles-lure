@@ -5,7 +5,23 @@
 .discover { display: flex; align-items: center; background: #1f6f5c; color: #fff; font-size: 26rpx; padding: 12rpx 24rpx; border-radius: 999rpx; }
 .discover .ico { margin-right: 6rpx; }
 
+.mapwrap { position: relative; }
 .map { width: 100%; height: 480rpx; }
+.stationtoggle {
+  position: absolute; right: 20rpx; top: 20rpx; display: flex; align-items: center;
+  background: rgba(255,255,255,0.95); color: #555; font-size: 26rpx; font-weight: 600;
+  padding: 12rpx 22rpx; border-radius: 999rpx; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.12);
+}
+.stationtoggle.on { background: #2980b9; color: #fff; }
+.stationtoggle .ico { margin-right: 6rpx; }
+
+.actionrow { display: flex; padding: 16rpx 16rpx 0; }
+.act {
+  display: flex; align-items: center; background: #fff; color: #555;
+  font-size: 26rpx; padding: 14rpx 26rpx; border-radius: 999rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.05);
+}
+.act .ico { margin-right: 6rpx; }
 
 .list { padding: 8rpx 0; }
 .card {
