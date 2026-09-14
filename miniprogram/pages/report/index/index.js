@@ -1,6 +1,6 @@
 const db = require('../../../utils/db');
 const { formatBeijingHM } = require('../../../utils/format');
-const { HOUR_MS, parseBeijingTime, timeRange, viewWindow, buildTimeAxis } = require('../../../utils/chart-window');
+const { HOUR_MS, parseBeijingTime, timeRange, viewWindow, buildTimeAxis, findExtrema } = require('../../../utils/chart-window');
 
 const COLORS = ['#1f6f5c', '#e67e22', '#2980b9', '#8e44ad', '#c0392b', '#16a085'];
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -75,6 +75,19 @@ Page({
       canvas.height = H * dpr;
       ctx.scale(dpr, dpr);
       this._chart = { ctx, W, H, series, range: timeRange(series) };
+      // 峰谷只标一条线：6 条 × 4 个极值 = 24 个标签，291px 宽的图里怎么排都是糊的（渲染验证过），
+      // 而且 6 条线交汇处一个灰色时刻根本认不出属于谁。选潮差最大的那条 —— 潮汐最明显，
+      // 标出来的涨落时刻最有参考价值；标签用该线的颜色，对着图例就能认。
+      // 在整段数据上算一次（不是只算视窗内的），否则每拖一下极值都重新判定，标签会忽隐忽现。
+      let pick = 0, bestRange = -1;
+      series.forEach((s, i) => {
+        const lv = s.points.map((p) => p.level).filter((v) => typeof v === 'number');
+        if (lv.length < 2) return;
+        const r = Math.max.apply(null, lv) - Math.min.apply(null, lv);
+        if (r > bestRange) { bestRange = r; pick = i; }
+      });
+      this._chart.extrema = findExtrema(series[pick].points);
+      this._chart.extremaColor = COLORS[pick % COLORS.length];
       this.renderChart();
     });
   },
@@ -145,6 +158,35 @@ Page({
     });
     ctx.restore();
 
+    // 峰谷时刻：刻度保持 4 小时（每小时 25 个标签要 716px，绘图区只有 ~291px，物理上排不下），
+    // 改为在转折点直接写出时刻 —— 这才答得了"几点涨潮、几点落潮"
+    const candidates = [];
+    (chart.extrema || []).forEach((list) => list.forEach((e) => {
+      if (e.ms < view.start || e.ms > view.end) return; // 视窗外的标了会误导
+      candidates.push({
+        x: xOf(e.ms), y: yOf(e.level), kind: e.kind, prominence: e.prominence,
+        text: (e.kind === 'peak' ? '峰 ' : '谷 ') + formatBeijingHM(e.ms),
+      });
+    }));
+    // 谁显著谁先上，撞上已画的跳过：峰标上方、谷标下方天然分行，容量翻倍且不必写死标哪个站
+    candidates.sort((a, b) => b.prominence - a.prominence);
+    ctx.textAlign = 'center';
+    const placed = [];
+    candidates.forEach((c) => {
+      const w = ctx.measureText(c.text).width;
+      const ly = Math.max(padT + 9, Math.min(padT + plotH - 3, c.kind === 'peak' ? c.y - 7 : c.y + 15));
+      const cx = Math.max(padL + w / 2, Math.min(W - padR - w / 2, c.x));
+      const rect = { l: cx - w / 2 - 3, r: cx + w / 2 + 3, t: ly - 8, b: ly + 3 };
+      if (placed.some((q) => rect.l < q.r && rect.r > q.l && rect.t < q.b && rect.b > q.t)) return;
+      placed.push(rect);
+      ctx.lineWidth = 3; // 白色描边：标签压在曲线上才读得清
+      ctx.strokeStyle = '#fff';
+      ctx.strokeText(c.text, cx, ly);
+      ctx.fillStyle = '#666';
+      ctx.fillText(c.text, cx, ly);
+    });
+    ctx.textAlign = 'left';
+
     // x 轴：整点刻度；0 点刻度显示日期，往回拖之后才看得出在看哪一天
     const axisY = padT + plotH + 13;
     ctx.textAlign = 'center'; ctx.fillStyle = '#bbb';
@@ -181,7 +223,7 @@ Page({
     if (!t || !chart || !chart.geo || this._dragX == null) return;
     const { geo, range } = chart;
     const dx = touchX(t) - this._dragX;
-    const desired = this._dragViewEnd + dx * (geo.span / geo.plotW); // 手指左移 -> 看更早的数据
+    const desired = this._dragViewEnd - dx * (geo.span / geo.plotW); // 减号＝曲线跟手：右拖看更早的数据
     const next = viewWindow(desired, range.minT, range.maxT, geo.span);
     if (next.end === this._viewEnd) return; // 已经拖到边界，不必重绘
     this._panned = true;

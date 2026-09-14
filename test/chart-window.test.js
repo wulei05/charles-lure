@@ -1,4 +1,4 @@
-const { parseBeijingTime, timeRange, viewWindow, buildTimeAxis } = require('../miniprogram/utils/chart-window');
+const { parseBeijingTime, timeRange, viewWindow, buildTimeAxis, findExtrema } = require('../miniprogram/utils/chart-window');
 
 const HOUR = 3600000;
 
@@ -86,6 +86,74 @@ test('viewWindow 非有限值退回最新数据，不把 NaN 带进视窗', () =
     expect(Number.isFinite(v.end)).toBe(true);
     expect(v.end).toBe(MAX);
   });
+});
+
+// —— findExtrema：曲线上的高潮(峰)/低潮(谷) ——
+// levels 按小时递增，起点 2026-09-14T00:00:00
+function mkPts(levels) {
+  const t0 = parseBeijingTime('2026-09-14T00:00:00');
+  return levels.map((lv, i) => ({ t: bjISO(t0 + i * HOUR), level: lv }));
+}
+const shape = (ex) => ex.map((e) => `${e.kind}${bjISO(e.ms).slice(11, 16)}`);
+
+test('findExtrema 单调序列没有内部极值', () => {
+  expect(findExtrema(mkPts([1, 2, 3, 4, 5]))).toEqual([]);
+});
+test('findExtrema 少于三个点返回空', () => {
+  expect(findExtrema(mkPts([1, 2]))).toEqual([]);
+  expect(findExtrema([])).toEqual([]);
+});
+test('findExtrema 干净的一峰两谷，峰谷交替', () => {
+  //            00   01   02   03   04   05   06
+  const ex = findExtrema(mkPts([5.0, 4.5, 4.6, 4.7, 4.6, 5.4, 5.3]));
+  expect(shape(ex)).toEqual(['trough01:00', 'peak05:00']);
+});
+test('findExtrema 返回毫秒时间戳与突出度，供页面定位和排序', () => {
+  const ex = findExtrema(mkPts([5.0, 4.5, 4.6, 4.7, 4.6, 5.4, 5.3]));
+  expect(ex[0].ms).toBe(parseBeijingTime('2026-09-14T01:00:00'));
+  expect(typeof ex[0].prominence).toBe('number');
+});
+
+test('findExtrema 浅肩被滤掉，真谷不会被一起带走', () => {
+  //              00    01    02    03    04    05    06    07    08    09
+  //              5.20  4.70  4.56  4.62  4.55  4.48  4.47  4.60  5.19  5.10
+  // 02 的谷只比 03 的假峰低 0.06 —— 这两个是浅肩，该一起消失。
+  // 06 的谷(落差 0.15 / 0.72)是真的，必须留下：成对删除的写法会连它一起删掉。
+  const ex = findExtrema(mkPts([5.20, 4.70, 4.56, 4.62, 4.55, 4.48, 4.47, 4.60, 5.19, 5.10]));
+  expect(shape(ex)).toEqual(['trough06:00', 'peak08:00']);
+});
+
+test('findExtrema 间隔近但落差大的峰谷必须保留（涌潮能在两小时涨 0.7m）', () => {
+  //        00    01    02    03    04    05    06    07
+  //        5.00  4.60  4.50  4.45  4.47  5.19  5.10  4.90
+  // 03 的谷与 05 的峰只隔 2 小时，但落差 0.74m —— 按"时间间隔"过滤会误杀这类真信号
+  const ex = findExtrema(mkPts([5.00, 4.60, 4.50, 4.45, 4.47, 5.19, 5.10, 4.90]));
+  expect(shape(ex)).toEqual(['trough03:00', 'peak05:00']);
+});
+
+test('findExtrema 输出永远峰谷交替（合并时不会破坏）', () => {
+  const levels = [5.0, 4.8, 5.6, 4.7, 4.9, 4.6, 5.5, 5.4, 5.0, 4.5, 4.6, 5.3, 5.2, 4.9];
+  const ex = findExtrema(mkPts(levels));
+  for (let i = 1; i < ex.length; i++) expect(ex[i].kind).not.toBe(ex[i - 1].kind);
+});
+test('findExtrema 忽略非法时间戳与非数字水位', () => {
+  const pts = mkPts([5.0, 4.5, 4.6, 4.7, 4.6, 5.4, 5.3]);
+  pts.push({ t: 'bad', level: 9 }, { t: '2026-09-14T09:00:00', level: null });
+  expect(shape(findExtrema(pts))).toEqual(['trough01:00', 'peak05:00']);
+});
+test('findExtrema 阈值可调：调高后落差小的极值消失', () => {
+  //              00    01    02    03    04    05    06    07    08
+  //              5.0   4.5   4.55  4.6   4.7   5.4   5.0   4.6   5.5
+  const pts = mkPts([5.0, 4.5, 4.55, 4.6, 4.7, 5.4, 5.0, 4.6, 5.5]);
+  expect(shape(findExtrema(pts))).toEqual(['trough01:00', 'peak05:00', 'trough07:00']);
+  // 阈值抬到 0.85 后，05 的峰(两侧落差 0.9/0.8)出局，剩下两个同类谷合并 —— 留更低的 4.5(01:00)
+  expect(shape(findExtrema(pts, { minProminence: 0.85 }))).toEqual(['trough01:00']);
+});
+test('findExtrema 孤立的极值突出度记为无穷大，不会被清空', () => {
+  // 只剩一个极值时两侧都没有邻居可比，此时谈不上"不突出"；真机上序列有 70+ 点，
+  // 落不到这种情形，但语义要定死，免得阈值一调高就把图清空
+  const one = findExtrema(mkPts([5.0, 4.5, 4.55, 4.6, 4.7, 5.4, 5.0, 4.6, 5.5]), { minProminence: 99 });
+  expect(shape(one)).toEqual(['trough01:00']);
 });
 
 test('buildTimeAxis 每 4 小时一个整点，0 点显示日期', () => {

@@ -42,6 +42,56 @@ function viewWindow(desiredEndMs, minT, maxT, spanMs) {
   return { start: end - spanMs, end, span: spanMs };
 }
 
+// 水位序列的高潮(峰)/低潮(谷)。返回 [{ms, level, kind, prominence}]，kind 为 'peak' | 'trough'。
+//
+// 主判据是**突出度**（与该极值两侧相邻极值的落差取小者），不是时间间隔 ——
+// 涌潮能在 2 小时里涨 0.7m，按间隔过滤会把这类真信号误杀；反过来，浅肩即使间隔够远也是噪声。
+// 迭代剔除突出度最低的那个，直到全部达标；每次剔除后若两个同类贴到一起就合并留更极端的，
+// 这样峰谷交替性不会被破坏（成对删除会把真极值一起带走）。
+const DEFAULT_MIN_PROMINENCE = 0.25; // 米：低于此落差的起伏视为噪声
+function findExtrema(points, opts) {
+  const minProm = opts && opts.minProminence != null ? opts.minProminence : DEFAULT_MIN_PROMINENCE;
+  const pts = (Array.isArray(points) ? points : [])
+    .map((p) => ({ ms: parseBeijingTime(p && p.t), level: p && p.level }))
+    .filter((p) => !isNaN(p.ms) && typeof p.level === 'number')
+    .sort((a, b) => a.ms - b.ms);
+
+  // 局部极值：两端不算（端点没有两侧，判定无意义）
+  let cur = [];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1].level, b = pts[i].level, c = pts[i + 1].level;
+    if (b > a && b >= c) cur.push({ ms: pts[i].ms, level: b, kind: 'peak' });
+    else if (b < a && b <= c) cur.push({ ms: pts[i].ms, level: b, kind: 'trough' });
+  }
+
+  const prominenceAt = (list, i) => {
+    const e = list[i], sides = [];
+    if (list[i - 1]) sides.push(Math.abs(e.level - list[i - 1].level));
+    if (list[i + 1]) sides.push(Math.abs(e.level - list[i + 1].level));
+    return sides.length ? Math.min.apply(null, sides) : Infinity;
+  };
+  const moreExtreme = (e, f) => (e.kind === 'peak' ? (e.level >= f.level ? e : f) : (e.level <= f.level ? e : f));
+
+  for (;;) {
+    let k = -1, lowest = Infinity;
+    for (let i = 0; i < cur.length; i++) {
+      const p = prominenceAt(cur, i);
+      if (p < lowest) { lowest = p; k = i; }
+    }
+    if (k < 0 || lowest >= minProm) break;
+    cur = cur.slice(0, k).concat(cur.slice(k + 1));
+    const merged = [];
+    cur.forEach((e) => {
+      const last = merged[merged.length - 1];
+      if (last && last.kind === e.kind) merged[merged.length - 1] = moreExtreme(last, e);
+      else merged.push(e);
+    });
+    cur = merged;
+  }
+
+  return cur.map((e, i) => ({ ms: e.ms, level: e.level, kind: e.kind, prominence: prominenceAt(cur, i) }));
+}
+
 // 时间刻度：对齐到北京时间整点。0 点刻度显示日期（M/D）而不是 "00:00" ——
 // 24 小时视窗必然横跨一次 0 点，这样往回拖之后仍能看出自己在看哪一天。
 function buildTimeAxis(startMs, endMs, stepHours) {
@@ -56,4 +106,4 @@ function buildTimeAxis(startMs, endMs, stepHours) {
   return out;
 }
 
-module.exports = { HOUR_MS, parseBeijingTime, timeRange, viewWindow, buildTimeAxis };
+module.exports = { HOUR_MS, parseBeijingTime, timeRange, viewWindow, buildTimeAxis, findExtrema };
