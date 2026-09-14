@@ -661,14 +661,16 @@ Page({
   },
 
   // 页面展示用的字段都在这里算好，wxml 里不做逻辑（小程序模板表达式能力有限）
+  // series 为 null 表示"这一次没拿到该站数据"，此时保留上一次算好的值 ——
+  // 否则 addStation 只给新站带了序列、其余站传 null，会把已有关注站的水位全刷成 —
   decorate(st, series) {
     const pts = (series && series.points) || [];
     const last = pts.length ? pts[pts.length - 1] : null;
     return {
       ...st,
-      _type: typeLabel(st.type || (series && series.type) || ''),
-      _levelText: last ? `${Number(last.level).toFixed(2)}m` : '—',
-      _stale: !!(series && series.stale),
+      _type: typeLabel(st.type || ''),
+      _levelText: series ? (last ? `${Number(last.level).toFixed(2)}m` : '—') : (st._levelText || '—'),
+      _stale: series ? !!series.stale : !!st._stale,
     };
   },
 
