@@ -515,7 +515,9 @@ git commit -m "feat(waterWatch): 云函数（目录检索 + 序列读取，带�
 
 **Interfaces:**
 - Consumes：Task 2 的 `MAX_WATCH`/`canAddWatch`/`typeLabel`；Task 3 的云函数两个 action；`utils/db` 的 `col`/`add`/`update`/`remove`
-- Produces：`water_watch` 文档 `{ stations:[{code,name,addedAt}] }`，供 Task 6 读
+- Produces：`water_watch` 文档 `{ stations:[{code,name,type,addedAt}] }`，供 Task 6 读
+  （`type` 必须落库：页面重新加载时 `decorate(m, null)` 要靠 `st.type` 才能显示站型，
+  不存的话重进一次站型就没了。Task 6 只读 `code`/`name`，多余的 `type`/`addedAt` 它忽略。）
 
 - [ ] **Step 1: 注册页面**
 
