@@ -876,8 +876,9 @@ const MINE_COLORS = ['#b33771', '#7f8c8d', '#d4a017'];
             if (merged.length === report.series.length) watchNote = '关注的水位站数据暂不可用';
             else if (got.some((s) => s && s.stale)) watchNote = '关注的水位站为最近一次成功获取的数据';
             report.series = merged;
-            const range = timeRange(report.series);
-            hasPan = !!(range && range.maxT - range.minT > VIEW_SPAN_MS);
+            // 变量名不能叫 range：上面同一个块里已经有一个 const range 了，重名会直接 SyntaxError
+            const mergedRange = timeRange(report.series);
+            hasPan = !!(mergedRange && mergedRange.maxT - mergedRange.minT > VIEW_SPAN_MS);
           } catch (e) { watchNote = '关注的水位站数据暂不可用'; }
         }
 ```
@@ -904,6 +905,16 @@ const MINE_COLORS = ['#b33771', '#7f8c8d', '#d4a017'];
       ...s,
       _color: s._mine ? MINE_COLORS[mineIdx++ % MINE_COLORS.length] : COLORS[baseIdx++ % COLORS.length],
     }));
+```
+
+同一个 `drawChart()` 里往下走，`this._chart = { ctx, W, H, series, range: timeRange(series) };` 不动，但 `mostTidalIndex` 那几行要跟着改 —— **峰谷标签的颜色也是按下标取的，自定义站若潮差最大（`pick >= 6`）就会撞回 `COLORS[0]`**：
+
+```js
+      const pick = mostTidalIndex(series);
+      if (pick >= 0) {
+        this._chart.extrema = findExtrema(series[pick].points);
+        this._chart.extremaColor = series[pick]._color; // 不能用 COLORS[pick % COLORS.length]
+      }
 ```
 
 - [ ] **Step 4: 曲线用 `_color` 且自定义站画虚线**
