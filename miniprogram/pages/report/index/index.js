@@ -72,9 +72,11 @@ Page({
             const r = await wx.cloud.callFunction({ name: 'waterWatch', data: { action: 'series', stations: watched } });
             const got = (r.result && r.result.series) || [];
             const merged = mergeWatchSeries(report.series, got, watched);
-            // 一个都没并进来（上游挂且无缓存）才提示；部分成功就照常画，缺的那条由 mergeWatchSeries 跳过
+            // 一个都没并进来（上游挂且无缓存）才提示；并进来了就照常画，缺数据的站由 mergeWatchSeries 跳过。
+            // 判 stale 必须看 merged：云函数会把"返回空点"的站也标 stale，那种站根本没画出来，
+            // 拿 got 判会对着画好的数据谎称是缓存的。
             if (merged.length === report.series.length) watchNote = '关注的水位站数据暂不可用';
-            else if (got.some((s) => s && s.stale)) watchNote = '关注的水位站为最近一次成功获取的数据';
+            else if (merged.some((s) => s && s._stale)) watchNote = '关注的水位站为最近一次成功获取的数据';
             report.series = merged;
             // 变量名不能叫 range：上面同一个块里已经有一个 const range 了，重名会直接 SyntaxError
             const mergedRange = timeRange(report.series);

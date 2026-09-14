@@ -41,7 +41,9 @@ async function fetchSeries(code) {
   const url = `https://sqfb.slt.zj.gov.cn/rest/water/getHisData?zm=${encodeURIComponent(code)}&st=${st}&et=${et}&jg=1&lx=0`;
   const data = await getJson(url);
   const pz = data && Array.isArray(data.pz) ? data.pz : [];
-  return pz.filter((p) => p && p.sw != null).map((p) => ({ t: p.tm, level: Number(p.sw) }));
+  return pz
+    .filter((p) => p && p.sw != null && Number.isFinite(Number(p.sw)))
+    .map((p) => ({ t: p.tm, level: Number(p.sw) }));
 }
 
 async function fetchCatalog() {
