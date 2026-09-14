@@ -4,7 +4,7 @@
       <text class="md">{{report._md}}</text>
       <view class="head-sub">
         <text class="wk">{{report._weekday}}</text>
-        <text class="yr">水情日报</text>
+        <text class="yr">水情日报<text wx:if="{{report._updated}}"> · {{report._updated}} 更新</text></text>
       </view>
     </view>
     <view wx:if="{{report.weather}}" class="weather">

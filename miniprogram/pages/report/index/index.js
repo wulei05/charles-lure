@@ -1,4 +1,5 @@
 const db = require('../../../utils/db');
+const { formatBeijingHM } = require('../../../utils/format');
 const { HOUR_MS, parseBeijingTime, timeRange, viewWindow, buildTimeAxis } = require('../../../utils/chart-window');
 
 const COLORS = ['#1f6f5c', '#e67e22', '#2980b9', '#8e44ad', '#c0392b', '#16a085'];
@@ -47,6 +48,8 @@ Page({
         const d = new Date(report.date + 'T00:00:00');
         report._weekday = WEEKDAYS[isNaN(d.getDay()) ? 0 : d.getDay()];
         report._md = report.date.slice(5);
+        // 云函数写库的时刻＝数据新鲜度：定时器停摆时它会停在旧时间上，一眼看得出日报是馊的
+        report._updated = formatBeijingHM(report.updatedAt);
         report._wemoji = report.weather ? weatherEmoji(report.weather.desc) : '';
         hasSeries = !!(Array.isArray(report.series) && report.series.some((s) => s.points && s.points.length));
         const range = hasSeries ? timeRange(report.series) : null;
