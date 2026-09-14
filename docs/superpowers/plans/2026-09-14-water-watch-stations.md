@@ -880,11 +880,18 @@ const MINE_COLORS = ['#28bc5e', '#28c2be', '#67affd'];
 
 （缩进与现有文件一致：`const today` / `try {` 在 4 空格，`try` 块内 6 空格。`water_watch` 读失败兜底成空数组，等价于「没有关注站」，日报与现在完全一致。）
 
+`watchNote` 必须声明在 `if (report) { ... }` **外面**，跟 `hasSeries`/`hasPan`/`peakStation` 放同一行：
+
+```js
+      let hasSeries = false, hasPan = false, peakStation = '', watchNote = '';
+```
+
+（**不能**把 `let watchNote = ''` 写在 `if (report) { ... }` 块里。`setData` 那句在 `if` 块**外面**也要读 `watchNote`，`report` 为 null 时它就不在作用域里了 —— 直接 `ReferenceError`。这个错会被下面那个 `catch (e)` 吞掉，页面正好渲染成「今日数据生成中，稍后再来」，看上去完全正常，所以踩了也发现不了。而 `report` 为 null 是**常态**：日报定时器 `0 0 6-22 * * * *` 早上 6 点才第一次跑，6 点前每天都会走到这条路。）
+
 在 `if (report) { ... }` 块内、`hasSeries`/`hasPan` 算完之后追加（注意 `hasPan` 必须用**合并后**的序列重算，否则关注的站如果带更长的历史，拖动范围会不对）：
 
 ```js
         // 关注的水位站：拉不到就当没有（日报照常显示 6 站），并在图下说一声
-        let watchNote = '';
         if (hasSeries && watched.length) {
           try {
             const r = await wx.cloud.callFunction({ name: 'waterWatch', data: { action: 'series', stations: watched } });
@@ -1007,7 +1014,12 @@ Expected: 无输出（通过）
 
 沿用本仓已验证过的做法：用无头 Chrome 跑一个 harness，**内联真实源文件**（`chart-window.js`、`water-stations.js`、日报页 `index.js`），stub 掉 `wx`。
 
-在既有 harness 生成器（本会话的 `/tmp/gen-pan-harness.js`，如已丢失则按同样思路重建：读真实文件拼进 HTML、把驱动 `<script>` 放在 `<canvas>` **之后**）基础上，增加：
+在既有 harness 生成器 `/tmp/gen-pan-harness.js`（10.6KB，2026-09-14 16:46，**尚未丢失、直接改它，别重建**；重建的话按同样思路：读真实文件拼进 HTML、把驱动 `<script>` 放在 `<canvas>` **之后**）基础上，增加：
+
+生成器里有两处**必须跟着改**，否则断言 3 根本写不出来：
+
+- 它靠正则从源文件里抠 `COLORS` 内联（`const PAGE_COLORS = pageSrc.match(/const COLORS = (\[[^\]]+\])/)[1];`），现在要**同样再抠一份 `MINE_COLORS`**（正则 `const MINE_COLORS = (\[[^\]]+\])`），断言 3 才有得比。
+- 它自己复刻了峰谷颜色那行（`const PICK_COLOR = PAGE_COLORS[pickIdx];`）。本任务把页面上的 `extremaColor` 改成了 `series[pick]._color`，这行要同步改，不然 harness 里的峰谷色和页面真实行为对不上。
 
 - `wx.cloud.callFunction` stub：`{ action:'series' }` 时返回 1 条自定义站序列（站名 `闻家堰`，points 用真实形状 `{t, level}`），其余返回 `{}`。
 - `db` stub：`water_watch` 的 `get()` 返回 `{ data: [{ stations: [{ code:'70102100', name:'闻家堰' }] }] }`；`daily_reports` 返回带 6 站 `series` 的日报。
@@ -1016,12 +1028,14 @@ Expected: 无输出（通过）
 
 1. 劫持 `fillText` 收集图例文本，**包含 `闻家堰（我的）`**，且固定 6 站的名字一个不少。
 2. 劫持 `setLineDash`，断言被调用过且参数为 `[5, 4]`（自定义站确实画了虚线），并断言最后有一次 `[]` 复位。
-3. 劫持 `fillText` 时记录 `fillStyle`，断言 `闻家堰（我的）` 图例点的颜色**恰等于 `MINE_COLORS[0]`**（即 `'#28bc5e'`），且**不在基础 `COLORS` 数组里** —— 后半句是真正的不变量：不只是「不等于 `COLORS[0]`」，而是自定义站根本不该用任何一条基础站的颜色。
+3. 劫持 `arc`，在调用时记下当时的 `fillStyle` 与圆心 x；再和 `fillText` 记下的图例文本对齐 —— 图例点圆心在 `lx + 4`、文本在 `lx + 12`，所以**文本 x 减去 8 就是它那个点的 x**。断言与 `闻家堰（我的）` 配对的点颜色**恰等于 `MINE_COLORS[0]`**（即 `'#28bc5e'`），且**不在基础 `COLORS` 数组里** —— 后半句是真正的不变量：不只是「不等于 `COLORS[0]`」，而是自定义站根本不该用任何一条基础站的颜色。
+
+    **注意别去断言 `fillText` 的 `fillStyle`**：图例文字是用 `#666` 画的（见 Step 5 的两行 `ctx.fillStyle`），颜色由旁边那个圆点承载，文字穿的是文字色 —— 这是 dataviz 的硬性规则（text wears text tokens），也是既有 6 站一直以来的画法。断言文字颜色等于 `MINE_COLORS[0]` 会失败，那是断言写错了，不是代码错了。
 4. `load()` 走完后 `PAGE.data.report.series.length === 7`。
 5. 把 `water_watch` stub 改成空数组，断言 `series.length === 6` 且 `fillText` 里没有 `（我的）`。
 6. 把 `callFunction` 改成 reject，断言 `PAGE.data.watchNote === '关注的水位站数据暂不可用'` 且 `series.length === 6`（不空白、不报错）。
 
-截图并**肉眼确认**：粉色虚线在图上看得清、图例换行后不重叠、峰谷标签没被新线挤乱。
+截图并**肉眼确认**：**绿色**虚线（`MINE_COLORS[0]` = `'#28bc5e'`）在图上看得清、图例换行后不重叠、峰谷标签没被新线挤乱。
 
 - [ ] **Step 9: 跑全量测试**
 
