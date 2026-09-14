@@ -18,7 +18,7 @@ exports.main = async (event) => {
   if (!key) return { spots: [], error: 'no_key' };
   const city = (event && event.city) || '杭州';
   const keyword = (event && event.keyword) || '钓鱼';
-  const url = `https://apis.map.qq.com/ws/place/v1/search?keyword=${encodeURIComponent(keyword)}&boundary=region(${encodeURIComponent(city)},0)&page_size=20&orderby=_distance&key=${key}`;
+  const url = `https://apis.map.qq.com/ws/place/v1/search?keyword=${encodeURIComponent(keyword)}&boundary=region(${encodeURIComponent(city)},0)&page_size=20&key=${key}`;
   const data = await getJson(url);
   if (!data || data.status !== 0 || !Array.isArray(data.data)) {
     return { spots: [], error: data ? ('status_' + data.status) : 'fetch_fail', message: data && data.message };

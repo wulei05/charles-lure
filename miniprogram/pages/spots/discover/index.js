@@ -16,7 +16,8 @@ Page({
       const spots = r.spots || [];
       let err = '';
       if (r.error === 'no_key') err = '未配置地图服务（云函数环境变量 LBS_KEY）';
-      else if (r.error && !spots.length) err = '未搜到结果，换个关键词试试';
+      else if (r.error && !spots.length) err = '搜索出错：' + r.error + (r.message ? '（' + r.message + '）' : '');
+      else if (!spots.length) err = '未搜到结果，换个关键词试试';
       this.setData({ results: spots, selected: {}, loading: false, err });
     } catch (e) {
       this.setData({ loading: false, err: '搜索失败，稍后重试' });
