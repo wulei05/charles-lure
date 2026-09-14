@@ -156,8 +156,9 @@ function parseStationList(raw) {
     const arr = Array.isArray(raw[k]) ? raw[k] : [];
     arr.forEach((s) => {
       if (!s || typeof s !== 'object') return;
-      // 缺经纬度的站定位不到、画不出来；缺站号/站名的站取不了数、也没法展示
-      if (s.zh == null || s.zm == null || s.wd == null || s.jd == null) return;
+      // 缺经纬度的站定位不到、画不出来；缺站号/站名的站取不了数、也没法展示。
+      // 站名用 !s.zm 而不是 s.zm == null：空串也是"没站名"，而 '' == null 是 false，拦不住
+      if (s.zh == null || !s.zm || s.wd == null || s.jd == null) return;
       const code = String(s.zh);
       if (!code || seen[code]) return; // 同一站可能出现在多个分组
       seen[code] = true;
