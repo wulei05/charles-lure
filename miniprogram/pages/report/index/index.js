@@ -1,8 +1,16 @@
 const db = require('../../../utils/db');
 const { formatBeijingHM } = require('../../../utils/format');
+const { mergeWatchSeries } = require('../../../utils/water-stations');
 const { HOUR_MS, parseBeijingTime, timeRange, viewWindow, buildTimeAxis, findExtrema, mostTidalIndex } = require('../../../utils/chart-window');
 
 const COLORS = ['#1f6f5c', '#e67e22', '#2980b9', '#8e44ad', '#c0392b', '#16a085'];
+// 自定义站的配色独立于固定 6 站 —— 曲线颜色是按数组下标取的，
+// 第 7 条线会绕回去用 COLORS[0]，和桐庐撞色。
+// 取值经 dataviz 校验器实测：这三色与基础 6 色的最坏正常视觉 ΔE 11.2、
+// 红绿色盲 ΔE ≥6，都不低于基础 6 色自身的最坏色盲对（ΔE 4.6）。
+// 9 条线的图上任意两两达到 ΔE 15 是无解的（基础 6 色自身就只有 14.2），
+// 所以自定义站另画虚线作为第二重区分 —— 颜色之外还有线型。
+const MINE_COLORS = ['#28bc5e', '#28c2be', '#67affd'];
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const VIEW_SPAN_MS = 24 * HOUR_MS; // 曲线视窗宽度固定 24 小时，左右拖动在全部数据里回溯
 const TICK_HOURS = 4;
@@ -25,14 +33,18 @@ function weatherEmoji(desc) {
 }
 
 Page({
-  data: { report: null, dateStr: '', loading: true, hasSeries: false, hasPan: false, peakStation: '' },
+  data: { report: null, dateStr: '', loading: true, hasSeries: false, hasPan: false, peakStation: '', watchNote: '' },
   onShow() { this.load(); },
   async load() {
     const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
     try {
-      const res = await db.col('daily_reports').where({ date: today }).get();
+      const [res, watchRes] = await Promise.all([
+        db.col('daily_reports').where({ date: today }).get(),
+        db.col('water_watch').limit(1).get().catch(() => ({ data: [] })),
+      ]);
       const report = res.data[0] || null;
-      let hasSeries = false, hasPan = false, peakStation = '';
+      const watched = (watchRes.data[0] && watchRes.data[0].stations) || [];
+      let hasSeries = false, hasPan = false, peakStation = '', watchNote = '';
       if (report) {
         const raw = report.stations || [];
         const levels = raw.map((s) => s.level).filter((v) => v != null);
@@ -54,12 +66,29 @@ Page({
         hasSeries = !!(Array.isArray(report.series) && report.series.some((s) => s.points && s.points.length));
         const range = hasSeries ? timeRange(report.series) : null;
         hasPan = !!(range && range.maxT - range.minT > VIEW_SPAN_MS);
+        // 关注的水位站：拉不到就当没有（日报照常显示 6 站），并在图下说一声
+        if (hasSeries && watched.length) {
+          try {
+            const r = await wx.cloud.callFunction({ name: 'waterWatch', data: { action: 'series', stations: watched } });
+            const got = (r.result && r.result.series) || [];
+            const merged = mergeWatchSeries(report.series, got, watched);
+            // 一个都没并进来（上游挂且无缓存）才提示；部分成功就照常画，缺的那条由 mergeWatchSeries 跳过
+            if (merged.length === report.series.length) watchNote = '关注的水位站数据暂不可用';
+            else if (got.some((s) => s && s.stale)) watchNote = '关注的水位站为最近一次成功获取的数据';
+            report.series = merged;
+            // 变量名不能叫 range：上面同一个块里已经有一个 const range 了，重名会直接 SyntaxError
+            const mergedRange = timeRange(report.series);
+            hasPan = !!(mergedRange && mergedRange.maxT - mergedRange.minT > VIEW_SPAN_MS);
+          } catch (e) { watchNote = '关注的水位站数据暂不可用'; }
+        }
         // 峰谷标的是哪条线，得在图上写明白（标签只用线的颜色，读者未必去对图例）
+        // 必须在合并之后算：drawChart 里的 mostTidalIndex 看的是合并后的序列，
+        // 关注的站若潮差最大，峰谷标签会用它自己的颜色画 —— 副标题和标签得是同一条线
         const plotted = (report.series || []).filter((s) => s.points && s.points.length);
         const idx = mostTidalIndex(plotted);
         peakStation = idx >= 0 ? plotted[idx].station : '';
       }
-      this.setData({ report, dateStr: today, loading: false, hasSeries, hasPan, peakStation }, () => {
+      this.setData({ report, dateStr: today, loading: false, hasSeries, hasPan, peakStation, watchNote }, () => {
         if (hasSeries) this.drawChart();
       });
     } catch (e) { this.setData({ loading: false }); }
@@ -67,8 +96,14 @@ Page({
   // 取到画布节点后缓存起来，拖动时直接重绘，不必每次重新查询节点
   drawChart() {
     const report = this.data.report;
-    const series = ((report && report.series) || []).filter((s) => s.points && s.points.length);
-    if (!series.length) return;
+    const plotted = ((report && report.series) || []).filter((s) => s.points && s.points.length);
+    if (!plotted.length) return;
+    // 基础站与自定义站各用一套配色，计数器分开 —— 基础站的颜色必须与从前完全一致
+    let baseIdx = 0, mineIdx = 0;
+    const series = plotted.map((s) => ({
+      ...s,
+      _color: s._mine ? MINE_COLORS[mineIdx++ % MINE_COLORS.length] : COLORS[baseIdx++ % COLORS.length],
+    }));
     wx.createSelectorQuery().select('#waterChart').fields({ node: true, size: true }).exec((res) => {
       if (!res || !res[0] || !res[0].node) return;
       const canvas = res[0].node;
@@ -85,7 +120,7 @@ Page({
       const pick = mostTidalIndex(series);
       if (pick >= 0) {
         this._chart.extrema = findExtrema(series[pick].points);
-        this._chart.extremaColor = COLORS[pick % COLORS.length];
+        this._chart.extremaColor = series[pick]._color; // 不能用 COLORS[pick % COLORS.length]
       }
       this.renderChart();
     });
@@ -124,7 +159,8 @@ Page({
     // 先量出图例占几行，底部留白要同时装下时间刻度带和图例
     let legendRows = 1, legendW = 0;
     series.forEach((s) => {
-      const itemW = 12 + ctx.measureText(s.station).width + 14;
+      const label = s._mine ? `${s.station}（我的）` : s.station;
+      const itemW = 12 + ctx.measureText(label).width + 14;
       if (legendW > 0 && legendW + itemW > W - padL - padR) { legendRows += 1; legendW = 0; }
       legendW += itemW;
     });
@@ -147,7 +183,11 @@ Page({
     ctx.beginPath(); ctx.rect(padL, padT, plotW, plotH); ctx.clip();
     seriesPts.forEach((arr, si) => {
       if (!arr.length) return;
-      ctx.strokeStyle = COLORS[si % COLORS.length]; ctx.lineWidth = 2.5;
+      const s = series[si] || {};
+      ctx.strokeStyle = s._color || COLORS[si % COLORS.length];
+      ctx.lineWidth = 2.5;
+      // 自定义站虚线：颜色之外再加一层区分（也照顾色觉障碍）
+      ctx.setLineDash(s._mine ? [5, 4] : []);
       ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
       arr.forEach((p, i) => {
         const px = xOf(p.ms), py = yOf(p.level);
@@ -155,6 +195,7 @@ Page({
       });
       ctx.stroke();
     });
+    ctx.setLineDash([]); // 后面的网格/刻度不要继承虚线
     ctx.restore();
 
     // 峰谷时刻：刻度保持 4 小时（每小时 25 个标签要 716px，绘图区只有 ~291px，物理上排不下），
@@ -202,12 +243,13 @@ Page({
 
     let lx = padL, ly = padT + plotH + AXIS_BAND + 12;
     series.forEach((s, si) => {
-      const itemW = 12 + ctx.measureText(s.station).width + 14;
+      const label = s._mine ? `${s.station}（我的）` : s.station;
+      const itemW = 12 + ctx.measureText(label).width + 14;
       if (lx + itemW > W - padR) { lx = padL; ly += LEGEND_ROW; }
-      ctx.fillStyle = COLORS[si % COLORS.length];
+      ctx.fillStyle = s._color || COLORS[si % COLORS.length];
       ctx.beginPath(); ctx.arc(lx + 4, ly, 4, 0, 2 * Math.PI); ctx.fill();
       ctx.fillStyle = '#666';
-      ctx.fillText(s.station, lx + 12, ly + 3);
+      ctx.fillText(label, lx + 12, ly + 3);
       lx += itemW;
     });
   },

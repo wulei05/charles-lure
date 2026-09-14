@@ -38,6 +38,7 @@
             catchtouchmove="onChartTouchMove"
             bindtouchend="onChartTouchEnd"
             bindtouchcancel="onChartTouchEnd"></canvas>
+    <view class="chart-note" wx:if="{{watchNote}}">{{watchNote}}</view>
   </view>
 
   <view class="card">
