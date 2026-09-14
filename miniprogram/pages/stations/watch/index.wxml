@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="card">
+    <view class="h">我关注的站 <text class="sub">{{mine.length}}/{{max}}</text></view>
+    <view wx:if="{{!mine.length}}" class="empty">还没关注任何站。在下面搜站名添加，日报曲线会把它们画上去。</view>
+    <view class="row" wx:for="{{mine}}" wx:key="code">
+      <view class="col">
+        <view class="name">{{item.name}}{{item._stale ? ' · 数据可能不是最新' : ''}}</view>
+        <view class="meta">{{item._type}} · {{item._levelText}}</view>
+      </view>
+      <view class="act del" bindtap="removeStation" data-code="{{item.code}}">删除</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="h">添加</view>
+    <view class="search">
+      <input class="kw" value="{{keyword}}" placeholder="站名，如 闻堰" bindinput="onKeyword" bindconfirm="doSearch" />
+      <view class="go" bindtap="doSearch">搜索</view>
+    </view>
+    <view wx:if="{{err}}" class="err">{{err}}</view>
+    <view wx:if="{{searched && !results.length && !err}}" class="empty">没搜到这个站</view>
+    <view class="row" wx:for="{{results}}" wx:key="code">
+      <view class="col">
+        <view class="name">{{item.name}}</view>
+        <view class="meta">{{item._type}} · {{item.code}}</view>
+      </view>
+      <view class="act add" bindtap="addStation" data-st="{{item}}">＋</view>
+    </view>
+  </view>
+</view>

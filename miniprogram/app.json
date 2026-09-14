@@ -14,7 +14,8 @@
     "pages/activities/edit/index",
     "pages/activities/detail/index",
     "pages/activities/record/index",
-    "pages/report/index/index"
+    "pages/report/index/index",
+    "pages/stations/watch/index"
   ],
   "window": {
     "navigationBarTitleText": "路亚记录",

@@ -5,6 +5,9 @@
   <view class="entry" bindtap="goGears">
     <image class="ei" src="/assets/icons/gear.png"/><text class="el">装备管理</text><text class="ea">›</text>
   </view>
+  <view class="entry" bindtap="goStations">
+    <image class="ei" src="/assets/tabbar/report.png"/><text class="el">关注水位站</text><text class="ea">›</text>
+  </view>
 </view>
 <view class="card">
   <view class="title">总渔获：{{stats.total}}</view>
