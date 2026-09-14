@@ -81,19 +81,22 @@ async function getCatalog() {
 // 序列：缓存 1 小时。刷新失败沿用旧数据并标 stale —— 上游整站 502 时这是唯一的兜底
 async function getSeries(code, name) {
   const doc = await readDoc(COLL_SERIES, { code });
+  // doc.points 归一化：本函数的写入路径必然带 points，但手工在控制台造的档、
+  // 或将来改过 schema 的旧档可能没有。取一次，后面三处都用它，别让畸形档抛出去。
+  const cached = doc && Array.isArray(doc.points) ? doc.points : [];
   if (doc && Date.now() - doc.fetchedAt < SERIES_TTL_MS) {
-    return { code, name: doc.name || name || '', points: doc.points, stale: false };
+    return { code, name: doc.name || name || '', points: cached, stale: false };
   }
   const points = await fetchSeries(code);
   // 上游半死不活时可能只回 1 个点，别让它顶掉缓存的 72 个点并被 TTL 冻住；
   // 没有缓存/缓存为空时照收 —— 新站只有几个点也要能加进来
-  const ok = points.length && (!doc || !doc.points.length || points.length >= doc.points.length);
+  const ok = points.length && (!doc || !cached.length || points.length >= cached.length);
   if (ok) {
     const next = { code, name: name || (doc && doc.name) || '', points, fetchedAt: Date.now() };
     await writeDoc(COLL_SERIES, doc, next);
     return { code, name: next.name, points, stale: false };
   }
-  return { code, name: name || (doc && doc.name) || '', points: doc ? doc.points : [], stale: true };
+  return { code, name: name || (doc && doc.name) || '', points: cached, stale: true };
 }
 
 exports.main = async (event) => {
