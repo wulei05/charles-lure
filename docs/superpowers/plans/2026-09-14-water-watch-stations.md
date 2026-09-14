@@ -855,15 +855,17 @@ const MINE_COLORS = ['#b33771', '#7f8c8d', '#d4a017'];
 `load()` 中，把读日报那句改成并行读两份：
 
 ```js
-      const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-      try {
-        const [res, watchRes] = await Promise.all([
-          db.col('daily_reports').where({ date: today }).get(),
-          db.col('water_watch').limit(1).get().catch(() => ({ data: [] })),
-        ]);
-        const report = res.data[0] || null;
-        const watched = (watchRes.data[0] && watchRes.data[0].stations) || [];
+    const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    try {
+      const [res, watchRes] = await Promise.all([
+        db.col('daily_reports').where({ date: today }).get(),
+        db.col('water_watch').limit(1).get().catch(() => ({ data: [] })),
+      ]);
+      const report = res.data[0] || null;
+      const watched = (watchRes.data[0] && watchRes.data[0].stations) || [];
 ```
+
+（缩进与现有文件一致：`const today` / `try {` 在 4 空格，`try` 块内 6 空格。`water_watch` 读失败兜底成空数组，等价于「没有关注站」，日报与现在完全一致。）
 
 在 `if (report) { ... }` 块内、`hasSeries`/`hasPan` 算完之后追加（注意 `hasPan` 必须用**合并后**的序列重算，否则关注的站如果带更长的历史，拖动范围会不对）：
 
@@ -886,12 +888,12 @@ const MINE_COLORS = ['#b33771', '#7f8c8d', '#d4a017'];
         }
 ```
 
-`setData` 加上 `watchNote`：
+`setData` 加上 `watchNote`（待在 `if (report) { ... }` 块之后、`try` 块之内，6 空格缩进）：
 
 ```js
-        this.setData({ report, dateStr: today, loading: false, hasSeries, hasPan, peakStation, watchNote }, () => {
-          if (hasSeries) this.drawChart();
-        });
+      this.setData({ report, dateStr: today, loading: false, hasSeries, hasPan, peakStation, watchNote }, () => {
+        if (hasSeries) this.drawChart();
+      });
 ```
 
 - [ ] **Step 3: 每条序列带自己的颜色**
