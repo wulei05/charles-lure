@@ -364,6 +364,7 @@ git commit -m "feat(water-stations): 关注站端上纯逻辑（上限/可加判
 **Files:**
 - Create: `cloudfunctions/waterWatch/index.js`
 - Create: `cloudfunctions/waterWatch/package.json`
+- Create: `cloudfunctions/waterWatch/config.json`（超时 60 秒）
 
 **Interfaces:**
 - Consumes（Task 1）：`parseStationList`、`filterStations`
@@ -787,7 +788,13 @@ git commit -m "feat(stations): 关注水位站管理页 + 「我的」入口"
 
 - [ ] **Step 3: 部署云函数**
 
-DevTools 里右键 `cloudfunctions/waterWatch` → 「上传并部署：云端安装依赖（不上传 node_modules）」。
+**先把超时时间改成 60 秒**，再部署 —— 云函数默认超时只有 3 秒，而这个函数冷缓存时 `search` 要整市拉 814 条、`series` 要串行拉最多 3 个站的上游序列，3 秒必被平台杀掉，客户端拿到的是报错而不是旧缓存兜底的数据。`dailyReport` 同样是抓上游，它已经设了 60 秒，照它来。
+
+DevTools 左侧 `cloudfunctions/waterWatch` 右键 → 「配置」/「详情」→ 找「超时时间」改成 60 → 保存。若该版本 DevTools 没有这个入口，就在云开发控制台 → 云函数 → `waterWatch` → 配置 里改。仓库里的 `cloudfunctions/waterWatch/config.json` 也写了 `{"timeout": 60}`，但**不能只靠它**（官方文档只把 `permissions`/`triggers` 列为 config.json 的字段，`timeout` 是否被读取未证实），所以这一项以界面里改成 60 为准。
+
+然后上传：右键 `cloudfunctions/waterWatch` → 「上传并部署：云端安装依赖（不上传 node_modules）」。
+
+**部署后自检**：云端测试随便调一次，若报 `FUNCTIONS_TIME_LIMIT_EXCEEDED` 或调用超时，就是超时没生效，回上一步重设。
 
 - [ ] **Step 4: 先跑一次 search 把目录落地**
 
