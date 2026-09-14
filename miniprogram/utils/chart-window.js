@@ -35,8 +35,9 @@ function viewWindow(desiredEndMs, minT, maxT, spanMs) {
   const dataSpan = maxT - minT;
   if (!(dataSpan > spanMs)) return { start: minT, end: maxT, span: dataSpan };
   // 非有限值（触摸坐标缺失等）当作"贴最新"：NaN 一旦写进视窗状态就洗不掉，
-  // 之后所有 xOf 都是 NaN，曲线会永久画不出来
-  const want = isFinite(desiredEndMs) ? desiredEndMs : maxT;
+  // 之后所有 xOf 都是 NaN，曲线会永久画不出来。
+  // 必须用 Number.isFinite：全局 isFinite 会先把 null 转成 0 而放行
+  const want = Number.isFinite(desiredEndMs) ? desiredEndMs : maxT;
   const end = Math.min(maxT, Math.max(minT + spanMs, want));
   return { start: end - spanMs, end, span: spanMs };
 }
