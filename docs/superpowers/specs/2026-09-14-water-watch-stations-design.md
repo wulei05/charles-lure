@@ -78,10 +78,10 @@
   上游失败但有旧目录 → 用旧目录并置 `stale:true`；从没抓过目录 → 返回 `{ error:'upstream_unavailable', stations:[] }`。
   `keyword` 为空时返回前 20 条（相当于浏览）。
 
-- **`series`**：`{ action:'series', codes:['70102100'] }`
+- **`series`**：`{ action:'series', stations:[{code:'70102100', name:'闻家堰'}] }`
   → 逐站读 `water_series`；`fetchedAt` 超过 1 小时才刷新；刷新失败**沿用旧数据**并置 `stale:true`。
-  返回 `{ series:[{code, name, points, stale}], fetchedAt }`。
-  站号非法/查不到时该站返回 `points: []`，不影响其它站。
+  入参带 `name` 是刻意的：缓存文档要写站名，而端上本来就有（存在 `water_watch` 里），省掉云函数为取名再读一遍目录文档。
+  返回 `{ series:[{code, name, points, stale}] }`。站号非法/查不到时该站返回 `points: []`，不影响其它站。
 
 已存在的 `waterStations`（钓点地图水情叠加）**不改动** —— 它面向「某市前 60 个站给地图打点」，与拾站器的检索需求不同，混在一起会让两边都难改。
 
@@ -90,9 +90,10 @@
 **新增 `pages/stations/watch/index`（我的关注水位站）**，入口加在 `pages/mine/index/index.wxml` 的 `entries` 卡片里（照 `我的渔获`/`装备管理` 那两行加第三行）。
 
 - 上半：我关注的站列表，每行 `站名 + 类型 + 当前水位`，右侧「删除」。**上限 3 站**，满了则禁用添加并提示。
-- 下半：搜索框 + 结果列表，每行「＋」添加。已在关注列表里的站显示为已添加。
-- **添加前先试拉序列**：端上调 `waterWatch.series([code])`，`points` 为空则该站不写库、提示「该站暂无水位数据」。否则会加进一个永远空白的站。
+- 下半：搜索框 + 结果列表，每行「＋」添加。已在关注列表里、或已在日报固定 6 站里的站，显示为不可添加。
+- **添加前先试拉序列**：端上调 `waterWatch.series([{code,name}])`，`points` 为空则该站不写库、提示「该站暂无水位数据」。否则会加进一个永远空白的站。
 - 添加/删除后立即反映到关注列表（端上直接写 `water_watch`）。
+- 判断「已在日报固定 6 站里」需要那 6 个站号。日报文档里有（`stations[].code`），但整档含 72 小时序列较重，**用 `.field({ stations: true })` 只取该字段**，别把整份序列拉下来。
 
 **日报页改动**（`miniprogram/pages/report/index/index.js`）：
 
@@ -104,14 +105,21 @@
 
 ## 6. 关键逻辑（纯函数，可测）
 
-新建 `miniprogram/utils/water-stations.js`，配套 `test/water-stations.test.js`（本仓约定：纯逻辑放 `miniprogram/utils/`，测试放 `test/` 同名用例）：
+**云函数侧**（`cloudfunctions/waterWatch/stations.js`，独立成文件是为了能单测：`index.js` 顶部 `require('wx-server-sdk')`，jest 里加载不了）：
+
+- `parseStationList(raw)` → 四个分组（`cjj`/`qt`/`cx`/`cbz`）拍平，丢掉缺经纬度或缺站号/站名的项，字段改名 `zm→name`、`zh→code`、`zl→type`、`wd→lat`、`jd→lng`，按 `code` 去重（同一站可能出现在多个分组）。
+- `filterStations(list, keyword, limit = 20)` → 按站名子串匹配（`indexOf`，空关键词返回前 limit 条），忽略非对象项与非字符串站名。
+
+**端上侧**（`miniprogram/utils/water-stations.js`，配套 `test/water-stations.test.js`）：
 
 - `MAX_WATCH = 3`
-- `filterStations(list, keyword, limit = 20)` → 按站名子串匹配（`indexOf`，空关键词返回前 limit 条），忽略非对象项与非字符串站名。
-- `mergeWatchSeries(baseSeries, watchSeries, watched)` → 把自定义序列并入基础序列，打上 `_mine: true`。基础序列保持原顺序不变（它决定图例顺序与颜色下标，动了颜色就跟着变）。
+- `canAddWatch(watched, code, takenCodes)` → `{ ok, reason }`。`reason` 取值：`'duplicate'`（已在关注列表）、`'full'`（超上限）、`'already_shown'`（已在日报固定站的曲线上，加了会出现两条同名曲线）、`'invalid'`（站号为空）。
+- `mergeWatchSeries(baseSeries, watchSeries, watched)` → 把自定义序列并入基础序列，打上 `_mine: true`。基础序列保持原顺序不变（它决定图例顺序与颜色下标）。
   两个入参的分工：`watched`（用户的关注列表，本地真相）决定**画哪些站**，`watchSeries`（云函数返回）只提供**数据**。所以 `watched` 里有、`watchSeries` 里没有（上游挂且无缓存）的站要跳过；`watched` 里没有的序列一律丢掉（删站后不残留）。
-- `canAddWatch(watched, code)` → 上限与重复判断，返回 `{ ok, reason }`。
-- 云函数内的目录解析 `parseStationList(raw)`（四个分组拍平、过滤缺经纬度、字段改名）与 `filterStations` **各留一份独立实现** —— 现有约定：云函数不依赖端上代码。
+
+过滤**只在云函数里做一次**（搜索本来就是服务端返回前 20 条），端上不重复实现一份。
+
+**颜色不能按下标取**：曲线和图例现在用 `COLORS[si % COLORS.length]`，基础 6 条正好占满 6 色，第 7 条（第一个自定义站）会绕回 `COLORS[0]`，与桐庐撞色。改为在日报页给每条序列**事先指定 `_color`**（基础用现有 `COLORS[i]`，自定义用另一组 3 色），曲线与图例都读 `s._color`。这与 `report.stations` 已有的 `_color` 写法一致。自定义站同时画**虚线**，颜色之外多一层区分。
 
 ## 7. 抗故障与降级
 
