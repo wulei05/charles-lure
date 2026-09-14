@@ -1,5 +1,5 @@
 const db = require('../../../utils/db');
-const { MAX_WATCH, typeLabel, canAddWatch } = require('../../../utils/water-stations');
+const { MAX_WATCH, typeLabel, canAddWatch, FIXED_BASE_CODES } = require('../../../utils/water-stations');
 
 const REASON_TEXT = {
   duplicate: '已在关注列表里',
@@ -16,15 +16,19 @@ Page({
     try {
       const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
       const [watch, rep] = await Promise.all([
+        // 这个读失败 = 本页主要内容取不到，让它冒出去走 catch 显示错误是对的，不要降级
         db.col('water_watch').limit(1).get(),
-        // 只取 stations 字段：整档含 72 小时序列，为拿 6 个站号把序列全拉下来不划算
-        db.col('daily_reports').where({ date: today }).field({ stations: true }).get(),
+        // 只取 stations 字段：整档含 72 小时序列，为拿 6 个站号把序列全拉下来不划算。
+        // 日报档读不到只是 baseCodes 少一份来源（有 FIXED_BASE_CODES 兜底），不该连累关注列表
+        db.col('daily_reports').where({ date: today }).field({ stations: true }).get().catch(() => ({ data: [] })),
       ]);
       const doc = watch.data[0] || null;
       this._docId = doc ? doc._id : null;
-      const baseCodes = ((rep.data[0] && rep.data[0].stations) || []).map((s) => s.code);
+      const fromReport = ((rep.data[0] && rep.data[0].stations) || []).map((s) => s.code);
+      // 并集：当天档缺失时也要认得固定 6 站，否则 already_shown 拦不住
+      const baseCodes = Array.from(new Set(fromReport.concat(FIXED_BASE_CODES)));
       const mine = (doc && Array.isArray(doc.stations)) ? doc.stations : [];
-      this.setData({ mine: mine.map((m) => this.decorate(m, null)), baseCodes });
+      this.setData({ mine: mine.map((m) => this.decorate(m, null)), baseCodes, err: '' });
       this.refreshLevels();
     } catch (e) {
       this.setData({ err: '读取失败，请重新进入本页' });
@@ -33,14 +37,15 @@ Page({
 
   // 拉一次序列，给关注列表补上"当前水位"。顺带把云端缓存焐热，日报页打开就快了
   async refreshLevels() {
-    const mine = this.data.mine;
-    if (!mine.length) return;
+    if (!this.data.mine.length) return;
     try {
-      const res = await wx.cloud.callFunction({ name: 'waterWatch', data: { action: 'series', stations: mine } });
+      const res = await wx.cloud.callFunction({ name: 'waterWatch', data: { action: 'series', stations: this.data.mine } });
       const series = (res.result && res.result.series) || [];
       const byCode = {};
       series.forEach((s) => { byCode[s.code] = s; });
-      this.setData({ mine: mine.map((m) => this.decorate(m, byCode[m.code])) });
+      // 重新读一次当前的关注列表，不要用调用前的快照：这次 await 期间用户可能已经删了站，
+      // 拿旧快照 setData 会把删掉的站变回来（库和界面不一致，要到下次 onShow 才自愈）
+      this.setData({ mine: this.data.mine.map((m) => this.decorate(m, byCode[m.code])) });
     } catch (e) { /* 拉不到就保持 —，不影响增删 */ }
   },
 
@@ -61,6 +66,7 @@ Page({
   onKeyword(e) { this.setData({ keyword: e.detail.value }); },
 
   async doSearch() {
+    if (this.data.busy) return;
     this.setData({ busy: true, err: '' });
     try {
       const res = await wx.cloud.callFunction({ name: 'waterWatch', data: { action: 'search', keyword: this.data.keyword } });
@@ -78,9 +84,11 @@ Page({
 
   // 加之前先真拉一次序列：上游有些站没有水位数据，加进来就是个永远空白的站
   async addStation(e) {
+    if (this._saving) return;
     const st = e.currentTarget.dataset.st;
     const check = canAddWatch(this.data.mine, st && st.code, this.data.baseCodes);
     if (!check.ok) { wx.showToast({ title: REASON_TEXT[check.reason] || '不能添加', icon: 'none' }); return; }
+    this._saving = true;
     wx.showLoading({ title: '检查中', mask: true });
     try {
       const res = await wx.cloud.callFunction({ name: 'waterWatch', data: { action: 'series', stations: [{ code: st.code, name: st.name }] } });
@@ -98,18 +106,21 @@ Page({
     } catch (err) {
       wx.hideLoading();
       wx.showToast({ title: '添加失败，稍后重试', icon: 'none' });
-    }
+    } finally { this._saving = false; }
   },
 
+  // 写库期间忽略重复点击：saveMine 写的是整个数组，
+  // 两个并发写各自基于同一份旧快照算新列表，后返回的会把前一次的删除写回去
   async removeStation(e) {
-    const code = e.currentTarget.dataset.code;
-    const mine = this.data.mine.filter((m) => m.code !== code);
+    if (this._saving) return;
+    this._saving = true;
     try {
+      const mine = this.data.mine.filter((m) => m.code !== e.currentTarget.dataset.code);
       await this.saveMine(mine);
       this.setData({ mine });
     } catch (err) {
       wx.showToast({ title: '删除失败，稍后重试', icon: 'none' });
-    }
+    } finally { this._saving = false; }
   },
 
   // 端上直写 water_watch：云开发会自动盖 _openid，配合"仅创建者可读写"权限，

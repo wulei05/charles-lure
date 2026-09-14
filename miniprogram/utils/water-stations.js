@@ -39,4 +39,12 @@ function mergeWatchSeries(baseSeries, watchSeries, watched) {
   return base.concat(mine);
 }
 
-module.exports = { MAX_WATCH, TYPE_LABELS, typeLabel, canAddWatch, mergeWatchSeries };
+// 日报固定 6 站的站号，取自 cloudfunctions/dailyReport/index.js 的 STATIONS。
+// 端上与云函数不共享模块，只能各存一份。这里存一份是因为 baseCodes 现在只从
+// 「当天」的 daily_reports 文档里读 —— 当天档还没生成时（日报定时器 6 点才开始跑）
+// 它会读到空数组，already_shown 就拦不住，用户能把固定站加进关注列表、
+// 日报图上出现两条同名曲线。spec §6 明确要求拦住这种情况。
+// 这 6 站是 spec 写明"不变"的，若将来真变了，这里和 dailyReport 要一起改。
+const FIXED_BASE_CODES = ['70101700', '70101801', '70102000', '70102150', '70102550', '70102700'];
+
+module.exports = { MAX_WATCH, TYPE_LABELS, typeLabel, canAddWatch, mergeWatchSeries, FIXED_BASE_CODES };
