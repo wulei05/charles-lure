@@ -31,8 +31,13 @@
   </view>
 
   <view class="card" wx:if="{{hasSeries}}">
-    <view class="h">水位过程 <text class="h-sub">近 24 小时</text></view>
-    <canvas type="2d" id="waterChart" class="chart"></canvas>
+    <view class="h">水位过程 <text class="h-sub">{{hasPan ? '近 24 小时 · 左右拖动回溯' : '近 24 小时'}}</text></view>
+    <!-- catchtouchmove 而非 bind：拖动图表时不能同时滚动页面，否则手势会打架 -->
+    <canvas type="2d" id="waterChart" class="chart"
+            bindtouchstart="onChartTouchStart"
+            catchtouchmove="onChartTouchMove"
+            bindtouchend="onChartTouchEnd"
+            bindtouchcancel="onChartTouchEnd"></canvas>
   </view>
 
   <view class="card">
