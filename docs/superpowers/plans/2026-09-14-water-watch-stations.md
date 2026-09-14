@@ -845,7 +845,11 @@ const { mergeWatchSeries } = require('../../../utils/water-stations');
 ```js
 // 自定义站的配色独立于固定 6 站 —— 曲线颜色是按数组下标取的，
 // 第 7 条线会绕回去用 COLORS[0]，和桐庐撞色。
-const MINE_COLORS = ['#b33771', '#7f8c8d', '#d4a017'];
+// 取值经 dataviz 校验器实测：这三色与基础 6 色的最坏正常视觉 ΔE 11.2、
+// 红绿色盲 ΔE ≥6，都不低于基础 6 色自身的最坏色盲对（ΔE 4.6）。
+// 9 条线的图上任意两两达到 ΔE 15 是无解的（基础 6 色自身就只有 14.2），
+// 所以自定义站另画虚线作为第二重区分 —— 颜色之外还有线型。
+const MINE_COLORS = ['#28bc5e', '#28c2be', '#67affd'];
 ```
 
 - [ ] **Step 2: `load()` 里拉关注站序列并合并**
@@ -1003,7 +1007,7 @@ Expected: 无输出（通过）
 
 1. 劫持 `fillText` 收集图例文本，**包含 `闻家堰（我的）`**，且固定 6 站的名字一个不少。
 2. 劫持 `setLineDash`，断言被调用过且参数为 `[5, 4]`（自定义站确实画了虚线），并断言最后有一次 `[]` 复位。
-3. 劫持 `fillText` 时记录 `fillStyle`，断言 `闻家堰（我的）` 图例点的颜色**不等于** `COLORS[0]`（没和第 7 条线绕回去撞色）。
+3. 劫持 `fillText` 时记录 `fillStyle`，断言 `闻家堰（我的）` 图例点的颜色**恰等于 `MINE_COLORS[0]`**（即 `'#28bc5e'`），且**不在基础 `COLORS` 数组里** —— 后半句是真正的不变量：不只是「不等于 `COLORS[0]`」，而是自定义站根本不该用任何一条基础站的颜色。
 4. `load()` 走完后 `PAGE.data.report.series.length === 7`。
 5. 把 `water_watch` stub 改成空数组，断言 `series.length === 6` 且 `fillText` 里没有 `（我的）`。
 6. 把 `callFunction` 改成 reject，断言 `PAGE.data.watchNote === '关注的水位站数据暂不可用'` 且 `series.length === 6`（不空白、不报错）。
