@@ -1,6 +1,6 @@
 const db = require('../../../utils/db');
 const { formatBeijingHM } = require('../../../utils/format');
-const { HOUR_MS, parseBeijingTime, timeRange, viewWindow, buildTimeAxis, findExtrema } = require('../../../utils/chart-window');
+const { HOUR_MS, parseBeijingTime, timeRange, viewWindow, buildTimeAxis, findExtrema, mostTidalIndex } = require('../../../utils/chart-window');
 
 const COLORS = ['#1f6f5c', '#e67e22', '#2980b9', '#8e44ad', '#c0392b', '#16a085'];
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -25,14 +25,14 @@ function weatherEmoji(desc) {
 }
 
 Page({
-  data: { report: null, dateStr: '', loading: true, hasSeries: false, hasPan: false },
+  data: { report: null, dateStr: '', loading: true, hasSeries: false, hasPan: false, peakStation: '' },
   onShow() { this.load(); },
   async load() {
     const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
     try {
       const res = await db.col('daily_reports').where({ date: today }).get();
       const report = res.data[0] || null;
-      let hasSeries = false, hasPan = false;
+      let hasSeries = false, hasPan = false, peakStation = '';
       if (report) {
         const raw = report.stations || [];
         const levels = raw.map((s) => s.level).filter((v) => v != null);
@@ -54,8 +54,12 @@ Page({
         hasSeries = !!(Array.isArray(report.series) && report.series.some((s) => s.points && s.points.length));
         const range = hasSeries ? timeRange(report.series) : null;
         hasPan = !!(range && range.maxT - range.minT > VIEW_SPAN_MS);
+        // 峰谷标的是哪条线，得在图上写明白（标签只用线的颜色，读者未必去对图例）
+        const plotted = (report.series || []).filter((s) => s.points && s.points.length);
+        const idx = mostTidalIndex(plotted);
+        peakStation = idx >= 0 ? plotted[idx].station : '';
       }
-      this.setData({ report, dateStr: today, loading: false, hasSeries, hasPan }, () => {
+      this.setData({ report, dateStr: today, loading: false, hasSeries, hasPan, peakStation }, () => {
         if (hasSeries) this.drawChart();
       });
     } catch (e) { this.setData({ loading: false }); }
@@ -75,19 +79,14 @@ Page({
       canvas.height = H * dpr;
       ctx.scale(dpr, dpr);
       this._chart = { ctx, W, H, series, range: timeRange(series) };
-      // 峰谷只标一条线：6 条 × 4 个极值 = 24 个标签，291px 宽的图里怎么排都是糊的（渲染验证过），
-      // 而且 6 条线交汇处一个灰色时刻根本认不出属于谁。选潮差最大的那条 —— 潮汐最明显，
-      // 标出来的涨落时刻最有参考价值；标签用该线的颜色，对着图例就能认。
+      // 峰谷只标一条线（mostTidalIndex 选出潮差最大的那条）：6 条 × 4 个极值 = 24 个标签，
+      // 291px 宽的图里怎么排都是糊的（渲染验证过），而且 6 条线交汇处一个灰色时刻根本认不出属于谁。
       // 在整段数据上算一次（不是只算视窗内的），否则每拖一下极值都重新判定，标签会忽隐忽现。
-      let pick = 0, bestRange = -1;
-      series.forEach((s, i) => {
-        const lv = s.points.map((p) => p.level).filter((v) => typeof v === 'number');
-        if (lv.length < 2) return;
-        const r = Math.max.apply(null, lv) - Math.min.apply(null, lv);
-        if (r > bestRange) { bestRange = r; pick = i; }
-      });
-      this._chart.extrema = findExtrema(series[pick].points);
-      this._chart.extremaColor = COLORS[pick % COLORS.length];
+      const pick = mostTidalIndex(series);
+      if (pick >= 0) {
+        this._chart.extrema = findExtrema(series[pick].points);
+        this._chart.extremaColor = COLORS[pick % COLORS.length];
+      }
       this.renderChart();
     });
   },
@@ -161,14 +160,15 @@ Page({
     // 峰谷时刻：刻度保持 4 小时（每小时 25 个标签要 716px，绘图区只有 ~291px，物理上排不下），
     // 改为在转折点直接写出时刻 —— 这才答得了"几点涨潮、几点落潮"
     const candidates = [];
-    (chart.extrema || []).forEach((list) => list.forEach((e) => {
+    (chart.extrema || []).forEach((e) => {
       if (e.ms < view.start || e.ms > view.end) return; // 视窗外的标了会误导
       candidates.push({
         x: xOf(e.ms), y: yOf(e.level), kind: e.kind, prominence: e.prominence,
         text: (e.kind === 'peak' ? '峰 ' : '谷 ') + formatBeijingHM(e.ms),
       });
-    }));
-    // 谁显著谁先上，撞上已画的跳过：峰标上方、谷标下方天然分行，容量翻倍且不必写死标哪个站
+    });
+    // 谁显著谁先上，撞上已画的跳过。一条线一个视窗只有 2~4 个极值，防撞基本不会触发，
+    // 留着是兜底（早起数据点密时仍可能挤）。
     candidates.sort((a, b) => b.prominence - a.prominence);
     ctx.textAlign = 'center';
     const placed = [];
@@ -182,7 +182,7 @@ Page({
       ctx.lineWidth = 3; // 白色描边：标签压在曲线上才读得清
       ctx.strokeStyle = '#fff';
       ctx.strokeText(c.text, cx, ly);
-      ctx.fillStyle = '#666';
+      ctx.fillStyle = chart.extremaColor || '#666'; // 用该线的颜色，对着图例就知道是哪个站
       ctx.fillText(c.text, cx, ly);
     });
     ctx.textAlign = 'left';

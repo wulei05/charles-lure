@@ -92,6 +92,20 @@ function findExtrema(points, opts) {
   return cur.map((e, i) => ({ ms: e.ms, level: e.level, kind: e.kind, prominence: prominenceAt(cur, i) }));
 }
 
+// 潮差（该站水位的最高最低之差）最大的那条线的下标；都不足两个点时返回 -1。
+// 峰谷标签只标这一条：6 条 × 4 个极值 = 24 个标签排不进 291px 宽的图，
+// 潮差大的站潮汐最明显，它的涨落时刻才最有参考价值。没有有效数据时返回 -1，由调用方兜底。
+function mostTidalIndex(series) {
+  let pick = -1, best = -Infinity;
+  (Array.isArray(series) ? series : []).forEach((s, i) => {
+    const lv = ((s && s.points) || []).map((p) => p && p.level).filter((v) => typeof v === 'number');
+    if (lv.length < 2) return;
+    const r = Math.max.apply(null, lv) - Math.min.apply(null, lv);
+    if (r > best) { best = r; pick = i; }
+  });
+  return pick;
+}
+
 // 时间刻度：对齐到北京时间整点。0 点刻度显示日期（M/D）而不是 "00:00" ——
 // 24 小时视窗必然横跨一次 0 点，这样往回拖之后仍能看出自己在看哪一天。
 function buildTimeAxis(startMs, endMs, stepHours) {
@@ -106,4 +120,4 @@ function buildTimeAxis(startMs, endMs, stepHours) {
   return out;
 }
 
-module.exports = { HOUR_MS, parseBeijingTime, timeRange, viewWindow, buildTimeAxis, findExtrema };
+module.exports = { HOUR_MS, parseBeijingTime, timeRange, viewWindow, buildTimeAxis, findExtrema, mostTidalIndex };

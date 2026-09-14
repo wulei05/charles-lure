@@ -1,4 +1,4 @@
-const { parseBeijingTime, timeRange, viewWindow, buildTimeAxis, findExtrema } = require('../miniprogram/utils/chart-window');
+const { parseBeijingTime, timeRange, viewWindow, buildTimeAxis, findExtrema, mostTidalIndex } = require('../miniprogram/utils/chart-window');
 
 const HOUR = 3600000;
 
@@ -154,6 +154,25 @@ test('findExtrema 孤立的极值突出度记为无穷大，不会被清空', ()
   // 落不到这种情形，但语义要定死，免得阈值一调高就把图清空
   const one = findExtrema(mkPts([5.0, 4.5, 4.55, 4.6, 4.7, 5.4, 5.0, 4.6, 5.5]), { minProminence: 99 });
   expect(shape(one)).toEqual(['trough01:00']);
+});
+
+test('mostTidalIndex 取潮差最大的那条线', () => {
+  const flat = { station: '平', points: mkPts([5.0, 5.1, 5.0, 5.1]) };       // 潮差 0.1
+  const tidal = { station: '潮', points: mkPts([5.0, 4.5, 5.4, 5.0]) };      // 潮差 0.9
+  const mid = { station: '中', points: mkPts([5.0, 5.3, 5.0, 5.3]) };        // 潮差 0.4
+  expect(mostTidalIndex([flat, tidal, mid])).toBe(1);
+  expect(mostTidalIndex([tidal, flat, mid])).toBe(0);
+});
+test('mostTidalIndex 忽略点数不足与非法水位的线', () => {
+  const bad = { station: '坏', points: [{ t: '2026-09-14T00:00:00', level: null }] };
+  const one = { station: '单', points: [{ t: '2026-09-14T00:00:00', level: 9 }] };
+  const tidal = { station: '潮', points: mkPts([5.0, 4.5, 5.4]) };
+  expect(mostTidalIndex([bad, one, tidal])).toBe(2); // 不足两个有效点的线不能靠"只有一个值"抢到名额
+});
+test('mostTidalIndex 全部无效时返回 -1，交给调用方兜底', () => {
+  expect(mostTidalIndex([])).toBe(-1);
+  expect(mostTidalIndex(null)).toBe(-1);
+  expect(mostTidalIndex([{ station: 'X', points: [] }])).toBe(-1);
 });
 
 test('buildTimeAxis 每 4 小时一个整点，0 点显示日期', () => {
