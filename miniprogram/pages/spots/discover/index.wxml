@@ -1,0 +1,23 @@
+<view class="searchbar">
+  <text class="city">{{city}}</text>
+  <input class="kw" placeholder="关键词：钓鱼 / 钓点 / 水库…" value="{{keyword}}" bindinput="onKw" confirm-type="search" bindconfirm="search"/>
+  <view class="sbtn" bindtap="search">搜索</view>
+</view>
+
+<view wx:if="{{loading}}" class="hint">搜索中…</view>
+<view wx:elif="{{err}}" class="hint">{{err}}</view>
+
+<view wx:if="{{results.length}}" class="results">
+  <view class="ritem {{selected[index] ? 'on' : ''}}" wx:for="{{results}}" wx:key="index" data-i="{{index}}" bindtap="toggle">
+    <view class="check">{{selected[index] ? '✓' : ''}}</view>
+    <view class="rinfo">
+      <view class="rname">{{item.name}}</view>
+      <view class="raddr">{{item.address || '—'}}</view>
+    </view>
+  </view>
+</view>
+<view wx:elif="{{searched && !loading && !err}}" class="hint">没有结果</view>
+
+<view wx:if="{{results.length}}" class="bottombar">
+  <button class="btn-primary import" bindtap="importSel">导入选中的钓点</button>
+</view>
