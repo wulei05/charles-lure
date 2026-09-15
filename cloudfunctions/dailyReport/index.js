@@ -25,6 +25,14 @@ function getJson(url) {
 }
 
 // —— 纯逻辑（与 miniprogram/utils 同实现，云函数内独立一份）——
+const SERIES_WINDOW_MS = 72 * 3600000; // 曲线回溯窗口：3 天（接口按小时粒度返回，实测 15KB/站）
+const DAY_MS = 86400000;
+// 接口返回的 t 是无时区后缀的北京时间串，补 +08:00 再解析，不依赖运行环境时区
+function parseBeijingTime(t) {
+  if (typeof t !== 'string' || t.length < 19) return NaN;
+  return Date.parse(t.slice(0, 19) + '+08:00');
+}
+
 const SYNODIC = 29.530588853, NEW_MOON_EPOCH = Date.UTC(2000, 0, 6, 18, 14), DAY = 86400000;
 function computeTide(ts) {
   const age = (((ts - NEW_MOON_EPOCH) / DAY) % SYNODIC + SYNODIC) % SYNODIC;
@@ -58,7 +66,7 @@ async function fetchStationSeries(code) {
   const pad = (n) => String(n).padStart(2, '0');
   const bj = new Date(Date.now() + 8 * 3600000); // 北京时钟
   const fmt = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:00`;
-  const et = fmt(bj), st = fmt(new Date(bj.getTime() - 24 * 3600000));
+  const et = fmt(bj), st = fmt(new Date(bj.getTime() - SERIES_WINDOW_MS));
   const url = `https://sqfb.slt.zj.gov.cn/rest/water/getHisData?zm=${code}&st=${st}&et=${et}&jg=1&lx=0`;
   const data = await getJson(url);
   const pz = data && Array.isArray(data.pz) ? data.pz : [];
@@ -112,15 +120,19 @@ exports.main = async () => {
     fetchWeather(),
   ]);
 
-  // 各站：当前值 + 较当日起点增减 + 全站最大波动
+  // 各站：当前值 + 较 24 小时前增减 + 全站最大波动
+  // 注意：抓取窗口是 3 天（供曲线回溯），但"增减"的口径仍是 24 小时 —— 基准点要单独定位，
+  // 不能用窗口首点，否则窗口一拉长，一览表的增减药丸就悄悄变成"较 3 天前"了。
   const stations = [];
   const series = [];
   let maxDeltaAbs = 0;
   STATIONS.forEach((s, i) => {
     const pts = seriesResults[i] || []; // [{t, level}]
     const latest = pts.length ? pts[pts.length - 1].level : null;
-    const first = pts.length ? pts[0].level : null;
-    const delta = latest != null && first != null ? Math.round((latest - first) * 100) / 100 : null;
+    const lastMs = pts.length ? parseBeijingTime(pts[pts.length - 1].t) : NaN;
+    const ref = isNaN(lastMs) ? null : pts.find((p) => parseBeijingTime(p.t) >= lastMs - DAY_MS);
+    const base = ref ? ref.level : (pts.length ? pts[0].level : null);
+    const delta = latest != null && base != null ? Math.round((latest - base) * 100) / 100 : null;
     if (delta != null) maxDeltaAbs = Math.max(maxDeltaAbs, Math.abs(delta));
     stations.push({ name: s.name, code: s.code, level: latest, delta });
     series.push({ station: s.name, points: pts });

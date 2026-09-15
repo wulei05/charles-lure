@@ -26,6 +26,7 @@ Page({
   },
   goCatches() { wx.navigateTo({ url: '/pages/catches/list/index' }); },
   goGears() { wx.navigateTo({ url: '/pages/gears/list/index' }); },
+  goStations() { wx.navigateTo({ url: '/pages/stations/watch/index' }); },
   goTrip() { wx.navigateTo({ url: '/pages/trips/edit/index' }); },
   editTrip(e) { wx.navigateTo({ url: `/pages/trips/edit/index?id=${e.currentTarget.dataset.id}` }); },
 });

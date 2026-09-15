@@ -53,7 +53,9 @@
 }
 .h { font-weight: 800; color: #1f6f5c; font-size: 30rpx; margin-bottom: 18rpx; }
 .h-sub { color: #b7b7b7; font-size: 22rpx; font-weight: 400; margin-left: 10rpx; }
-.chart { width: 100%; height: 440rpx; }
+/* 高度需同时容纳绘图区 + 时间刻度带 + 图例（图例行数在 drawChart 内量算） */
+.chart { width: 100%; height: 500rpx; }
+.chart-note { font-size: 22rpx; color: #b7b7b7; margin-top: 8rpx; }
 
 /* 站点行：圆点 + 名称 / 数值 + 药丸 / 相对水位条 */
 .srow { padding: 22rpx 0; border-bottom: 1rpx solid #f4f4f4; }
